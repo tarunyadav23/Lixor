@@ -17,6 +17,14 @@ jobs:
           node-version: "22"
           cache: npm
 
+      - name: Set npm version
+        run: npm install -g npm@11.12.1
+
+      - name: Verify versions
+        run: |
+          node -v
+          npm -v
+
       - run: npm ci
 
       - run: npm run build
