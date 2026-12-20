@@ -66,21 +66,35 @@ export function Banner({products, viewing, open}) {
   const [position, setPosition] = useState(0);
   const [direction, setDirection] = useState(1);
   const [paused, pause] = useState(()=>Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches));
+  const [hovered, setHovered] = useState(false);
   const touch = useRef(null);
   const lastSwipe = useRef(0);
   const index = count ? position % count : 0;
   const item = list[index];
   useEffect(()=>{
-    if (paused || viewing || count<2) return;
+    if (paused || hovered || viewing || count<2) return;
     const timer = setInterval(()=>{if(!document.hidden){setDirection(1);setPosition(i=>(i+1)%count);}},3000);
     return ()=>clearInterval(timer);
-  },[count,paused,viewing]);
+  },[count,paused,hovered,viewing]);
   if (!item) return null;
+  function move(step){
+    if(count<2) return;
+    setDirection(step);
+    setPosition(i=>((i % count)+count+step)%count);
+  }
   function preview(){
     if(Date.now()-lastSwipe.current>400) open({list:products,start:products.findIndex(p=>p.id===item.id)});
   }
   return <div className="lx-rotator">
     <section className="lx-feature" style={{"--lx-slide-from": direction > 0 ? "32px" : "-32px"}} aria-label="Featured designs"
+      onPointerEnter={e=>{if(e.pointerType==="mouse")setHovered(true);}}
+      onPointerLeave={()=>setHovered(false)}
+      onKeyDown={e=>{
+        if(viewing || count<2 || e.altKey || e.ctrlKey || e.metaKey) return;
+        if(e.key==="ArrowLeft" || e.key==="ArrowRight"){
+          e.preventDefault();move(e.key==="ArrowLeft"?-1:1);
+        }
+      }}
       onTouchStart={e=>{touch.current=e.touches.length===1?e.touches[0]:null;}}
       onTouchCancel={()=>{touch.current=null;}}
       onTouchEnd={e=>{
@@ -101,6 +115,14 @@ export function Banner({products, viewing, open}) {
         <img key={item.id} className="lx-wash" src={item.image} alt=""/>
         <span className="lx-poster-frame"><img key={item.id} className="lx-poster" src={item.image} alt={item.name}/></span>
       </button>
+      {count>1 && <>
+        <button type="button" className="lx-banner-arrow lx-banner-prev" aria-label="Previous banner" onClick={()=>move(-1)}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+        </button>
+        <button type="button" className="lx-banner-arrow lx-banner-next" aria-label="Next banner" onClick={()=>move(1)}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+        </button>
+      </>}
     </section>
     {count>1 && <div className="lx-dots">
       {list.map((p,i)=><button key={p.id} aria-label={"Show "+p.name} aria-pressed={index===i}

@@ -196,3 +196,23 @@
 .lx-shop .lx-rotator .lx-poster, .lx-shop .lx-rotator .lx-feature-copy h2 {animation:lx-banner-slide .36s ease-out both}
 @keyframes lx-banner-slide {from {opacity:.25;transform:translateX(var(--lx-slide-from,32px))} to {opacity:1;transform:translateX(0)}}
 @media(prefers-reduced-motion:reduce){.lx-shop .lx-rotator .lx-poster,.lx-shop .lx-rotator .lx-feature-copy h2{animation:none}}
+
+/* Desktop banner navigation: reveal on hover or keyboard focus. */
+.lx-shop .lx-banner-arrow {display:none}
+@media (any-hover:hover) and (any-pointer:fine) {
+  .lx-shop .lx-banner-arrow {
+    position:absolute;top:50%;transform:translateY(-50%);z-index:3;
+    display:grid;place-items:center;width:40px;height:40px;border-radius:50%;
+    background:rgba(18,18,18,.65);color:#fff;border:1px solid #ffffff55;
+    opacity:0;pointer-events:none;transition:opacity .2s ease,background .2s ease;
+  }
+  .lx-shop .lx-banner-prev {left:6px}
+  .lx-shop .lx-banner-next {right:6px}
+  .lx-shop .lx-feature:hover .lx-banner-arrow,
+  .lx-shop .lx-feature:has(:focus-visible) .lx-banner-arrow {opacity:1;pointer-events:auto}
+  .lx-shop .lx-banner-arrow:hover {background:rgba(18,18,18,.9)}
+  .lx-banner-arrow svg {width:22px;height:22px;pointer-events:none}
+}
+@media (any-hover:hover) and (any-pointer:fine) and (max-width:1100px) {
+  .lx-shop .lx-banner-arrow {top:auto;bottom:8px;transform:none}
+}
