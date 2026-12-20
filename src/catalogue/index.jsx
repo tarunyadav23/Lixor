@@ -77,7 +77,7 @@ export default function Catalogue({ products, loading, error, currentUser, check
   const visible = products.filter(p=>(!onlySaved || saved.has(p.id)) && (p.name || "").toLowerCase().includes(search.trim().toLowerCase()));
   return <div className="lx-shop">
     <header><div className="lx-wrap lx-head">
-      <Link className="lx-logo" to="/" onClick={()=>{filter(false);setSearch("");window.scrollTo(0,0);}}><span className="lx-wordmark">LIXOR</span><span className="lx-brandline">by MV Lite</span></Link>
+      <Link className="lx-logo" to="/" onClick={()=>{filter(false);setSearch("");window.scrollTo(0,0);}}><span className="lx-wordmark">LIXOR</span></Link>
       <nav aria-label="Account">
         {uid && <button disabled={!ready} aria-pressed={onlySaved} title={onlySaved ? "Show all designs" : "Show favourites"} onClick={()=>{filter(v=>!v);window.scrollTo(0,0);}}>
           <span className="lx-nav-title">{onlySaved ? "All designs" : "Favourites"}</span><span className="lx-heart-mark" aria-hidden="true"/>
@@ -113,7 +113,7 @@ export default function Catalogue({ products, loading, error, currentUser, check
     <footer className="lx-bottom">
       <div className="lx-wrap">
         <div className="lx-foot-row">
-          <strong>LIXOR <small>by MV Lite</small></strong>
+          <strong>LIXOR</strong>
           <div>
             <button onClick={()=>{
               filter(false);setSearch("");
@@ -123,7 +123,7 @@ export default function Catalogue({ products, loading, error, currentUser, check
             <button onClick={()=>window.scrollTo(0,0)}>Back to top ↑</button>
           </div>
         </div>
-        <p>© {new Date().getFullYear()} LIXOR by MV Lite. All rights reserved.</p>
+        <p>© {new Date().getFullYear()} LIXOR. All rights reserved.</p>
       </div>
     </footer>
     <dialog ref={dialog} aria-label="Product preview" onClose={()=>view(null)}

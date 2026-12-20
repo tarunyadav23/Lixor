@@ -63,6 +63,7 @@ googleProvider.setCustomParameters({
 
 const ADMIN_UIDS = [
   "aBN4kQT8Q1OCfE6kceENpNKalNh1",
+  "UpN5pHZyzXbQgOZkDi4L8qH7eqZ2",
 ];
 
 export const isAdmin = (user) => {

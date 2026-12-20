@@ -1,7 +1,7 @@
 {
   "name": "lixor-backend",
   "version": "1.0.0",
-  "description": "Secure backend for LIXOR by MV Lite",
+  "description": "Secure backend for LIXOR",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

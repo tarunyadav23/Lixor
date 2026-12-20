@@ -287,7 +287,7 @@ function Admin(){
       <section hidden={tab!=="Banner"}>{!loading&&!error&&<BannerPicker products={products}/>}</section>
       {tab==="Account"&&<section><p>{currentUser.email}</p><div className="da-row"><Link to="/account">My account</Link>
         <button onClick={()=>logoutUser().catch(e=>tell(e.message))}>Sign out</button></div></section>}
-      <footer className="da-footer">© 2026 LIXOR by MV Lite. All rights reserved.</footer>
+      <footer className="da-footer">© 2026 LIXOR. All rights reserved.</footer>
     </main>
   </div>;
 }
