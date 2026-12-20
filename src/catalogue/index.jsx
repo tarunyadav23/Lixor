@@ -77,13 +77,13 @@ export default function Catalogue({ products, loading, error, currentUser, check
   const visible = products.filter(p=>(!onlySaved || saved.has(p.id)) && (p.name || "").toLowerCase().includes(search.trim().toLowerCase()));
   return <div className="lx-shop">
     <header><div className="lx-wrap lx-head">
-      <Link className="lx-logo" to="/" onClick={()=>{filter(false);setSearch("");window.scrollTo(0,0);}}>LIXOR<span>by MV Lite</span></Link>
+      <Link className="lx-logo" to="/" onClick={()=>{filter(false);setSearch("");window.scrollTo(0,0);}}><span className="lx-wordmark">LIXOR</span><span className="lx-brandline">by MV Lite</span></Link>
       <nav aria-label="Account">
         {uid && <button disabled={!ready} aria-pressed={onlySaved} title={onlySaved ? "Show all designs" : "Show favourites"} onClick={()=>{filter(v=>!v);window.scrollTo(0,0);}}>
-          <span className="lx-heart-mark" aria-hidden="true"/><span className="lx-nav-title">{onlySaved ? "All designs" : "Favourites"}</span>
+          <span className="lx-nav-title">{onlySaved ? "All designs" : "Favourites"}</span><span className="lx-heart-mark" aria-hidden="true"/>
         </button>}
         {!checking && <Link to={uid ? "/account" : "/login"} title={uid ? "My account" : "Sign in"}>
-          <span className="lx-user-mark" aria-hidden="true"/><span className="lx-nav-title">{uid ? "My account" : "Sign in"}</span>
+          <span className="lx-nav-title">{uid ? "My account" : "Sign in"}</span><span className="lx-user-mark" aria-hidden="true"/>
         </Link>}
       </nav>
     </div></header>

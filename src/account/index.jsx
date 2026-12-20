@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { updateProfile } from "firebase/auth";
 import "./account.css";
 
 const messages = {
@@ -64,15 +65,32 @@ function AccountForm({ mode }) {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState("");
+  const [savedName, setSavedName] = useState(null);
+  const googleProfile = currentUser?.providerData?.find(p => p.providerId === "google.com");
+  const accountName = (savedName?.uid === currentUser?.uid ? savedName?.name : null) || currentUser?.displayName?.trim() || googleProfile?.displayName?.trim() || "";
+  const needsName = Boolean(currentUser && !googleProfile && !accountName);
+
+  async function saveName(e) {
+    e.preventDefault();
+    const name = nameDraft.trim();
+    if (!name || !currentUser || busy) return;
+    setBusy("name"); setError("");
+    try {
+      await updateProfile(currentUser, { displayName: name });
+      setSavedName({ uid: currentUser.uid, name });
+      setEditingName(false);
+    } catch (e) {
+      setError("Could not save your name. Please try again.");
+    } finally { setBusy(""); }
+  }
+
   if (loading) return <p className="lx-wait">Checking your session…</p>;
   if (signedOut) return <Navigate to="/" replace />;
   if (mode === "account" && !currentUser && !busy) return <Navigate to="/login" replace />;
-  if (currentUser && !busy && !error && mode !== "account") {
-    if (location.state?.fromAdmin && isAdmin) return <Navigate to="/admin" replace />;
-    return <Navigate to="/account" replace state={{
-      denied: Boolean(location.state?.fromAdmin && !isAdmin),
-      registered: signup,
-    }} />;
+  if (currentUser && !busy && !error && !needsName && mode !== "account") {
+    return <Navigate to="/" replace />;
   }
 
   async function run(action) {
@@ -110,37 +128,62 @@ function AccountForm({ mode }) {
   }
 
   const account = currentUser && (mode === "account" || (!busy && error));
-  const title = account ? "My account" : signup ? "Create account" : reset ? "Reset password" : "Welcome back";
+
+  const title = needsName && !busy ? "Enter your name" : account ? "My account" : signup ? "Create account" : reset ? "Reset password" : "Welcome back";
   const actionText = signup ? "Create account" : reset ? "Send reset link" : "Sign in";
   const disabled = Boolean(busy);
   return (
-    <main className="lx-auth">
+    <main className={`lx-auth${account ? " lx-account-page" : ""}`}>
       <div className="lx-layout">
+        <Link className="lx-back-top" to="/">← Back</Link>
         <Link className="lx-brand" to="/">LIXOR <span>by MV Lite</span></Link>
+        {account && isAdmin && <Link className="lx-admin-entry" to="/admin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg> Admin Dashboard <span aria-hidden="true">→</span></Link>}
         <section className="lx-panel" aria-labelledby="lx-title">
           <h1 id="lx-title">{title}</h1>
           {error && <p className="lx-error" role="alert">{error}</p>}
           {message && <p className="lx-note" role="status">{message}</p>}
-          {account ? (
+          {needsName && (busy === "" || busy === "name") ? (
+            <form className="lx-name-edit" onSubmit={saveName}>
+              <p>Please enter your name to complete your profile.</p>
+              <label>Full name<input autoComplete="name" required maxLength={100} value={nameDraft} onChange={e=>setNameDraft(e.target.value)} /></label>
+              <button className="lx-primary" disabled={disabled || !nameDraft.trim()} type="submit">{busy === "name" ? "Saving…" : "Save and continue"}</button>
+            </form>
+          ) : account ? (
             <>
               {location.state?.denied && <p className="lx-error" role="alert">This account does not have administrator access.</p>}
-              <div className="lx-details">
-                {currentUser.displayName && <strong>{currentUser.displayName}</strong>}
-                <span>{currentUser.email}</span>
-              </div>
-              {!currentUser.emailVerified && (
-                <div className="lx-verify">
-                  <p>{location.state?.registered ? "Check your inbox for a verification link." : "Your email is unverified."} Reload this page after verifying.</p>
-                  <button type="button" className="lx-text" disabled={disabled} onClick={() => run("resend")}>
-                    {busy === "resend" ? "Sending…" : "Resend verification email"}
+              <div className="lx-account-grid">
+                <aside className="lx-account-profile">
+                  {currentUser.photoURL ? <img className="lx-account-avatar" src={currentUser.photoURL} alt="" referrerPolicy="no-referrer" /> : <div className="lx-account-avatar lx-account-initial" aria-hidden="true">{(accountName || "User").charAt(0).toUpperCase()}</div>}
+                  <h2>{accountName || "Name not set"}</h2>
+                  <span className="lx-account-role">{isAdmin ? "Administrator" : "Customer"}</span>
+                  <button type="button" className="lx-text lx-center" disabled={disabled} onClick={() => run("logout")}>
+                    {busy === "logout" ? "Signing out…" : "Sign out"}
                   </button>
+                </aside>
+                <div className="lx-account-info">
+                  <h2>Account information</h2>
+                  <dl className="lx-account-fields">
+                    <div><dt>Full name</dt><dd>{editingName ? (
+                      <form className="lx-inline-name" onSubmit={saveName}>
+                        <input aria-label="Full name" autoComplete="name" autoFocus required maxLength={100} value={nameDraft} disabled={disabled} onChange={e=>setNameDraft(e.target.value)} onKeyDown={e=>{if(e.key==="Escape"&&!disabled){setEditingName(false);setError("");}}} />
+                        <button type="submit" aria-label="Save name" title="Save name" disabled={disabled || !nameDraft.trim()}>✓</button>
+                        <button type="button" aria-label="Cancel editing" title="Cancel editing" disabled={disabled} onClick={()=>{setEditingName(false);setError("");}}>✕</button>
+                      </form>
+                    ) : <>{accountName || "Name not set"}<button type="button" className="lx-text lx-name-button" disabled={disabled} onClick={()=>{setNameDraft(accountName);setEditingName(true);setError("");}}>✎ Edit name</button></>}</dd></div>
+                    <div><dt>Email address</dt><dd>{currentUser.email}</dd></div>
+                    <div><dt>Email verification</dt><dd>{currentUser.emailVerified ? "Verified" : "Not verified"}</dd></div>
+                  </dl>
+                  {!currentUser.emailVerified && (
+                    <div className="lx-verify">
+                      <p>{location.state?.registered ? "Check your inbox for a verification link." : "Your email is unverified."} Reload this page after verifying.</p>
+                      <button type="button" className="lx-text" disabled={disabled} onClick={() => run("resend")}>
+                        {busy === "resend" ? "Sending…" : "Resend verification email"}
+                      </button>
+                    </div>
+                  )}
+
                 </div>
-              )}
-              <Link className="lx-primary" to="/">Browse collection</Link>
-              {isAdmin && <Link className="lx-secondary" to="/admin">Admin dashboard</Link>}
-              <button type="button" className="lx-text lx-center" disabled={disabled} onClick={() => run("logout")}>
-                {busy === "logout" ? "Signing out…" : "Sign out"}
-              </button>
+              </div>
             </>
           ) : (
             <>
@@ -181,7 +224,7 @@ function AccountForm({ mode }) {
             </>
           )}
         </section>
-        <Link className="lx-back" to="/">← Back to collection</Link>
+
       </div>
     </main>
   );

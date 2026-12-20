@@ -81,42 +81,62 @@ function Store() {
 
 // ================= ADMIN =================
 function Photo({item, change, remove, busy}) {
-  const [src,url] = useState("");
-  const [editing,edit] = useState(false);
-  const [settings,adjust] = useState({Zoom:1, Horizontal:50, Vertical:50});
-  const image=useRef(null), canvas=useRef(null);
-  const [ready,loaded]=useState(false);
-  useEffect(()=>{
-    const path=URL.createObjectURL(item.file);
-    url(path);
-    return ()=>URL.revokeObjectURL(path);
-  },[item.file]);
-  useEffect(()=>{
-    if(!editing || !ready)return;
-    const img=image.current, c=canvas.current;
-    const size=Math.min(img.naturalWidth,img.naturalHeight)/settings.Zoom;
-    c.width=c.height=Math.min(1600,Math.round(size));
-    c.getContext("2d").drawImage(img,(img.naturalWidth-size)*settings.Horizontal/100,
-      (img.naturalHeight-size)*settings.Vertical/100,size,size,0,0,c.width,c.height);
-  },[editing,ready,settings]);
+  const defaults = {Zoom: 1, Horizontal: 50, Vertical: 50};
+  const [src, setSrc] = useState("");
+  const [editing, edit] = useState(false);
+  const [settings, adjust] = useState(defaults);
+  const [resetView, setResetView] = useState(true);
+  const [ready, loaded] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const image = useRef(null), canvas = useRef(null);
+  useEffect(() => {
+    loaded(false);
+    const path = URL.createObjectURL(editing ? (item.originalFile || item.file) : item.file);
+    setSrc(path);
+    return () => URL.revokeObjectURL(path);
+  }, [item.file, item.originalFile, editing]);
+  useEffect(() => {
+    if (!editing || resetView || !ready || !image.current || !canvas.current) return;
+    const img = image.current, c = canvas.current;
+    const w = Math.min(img.naturalWidth, img.naturalHeight * 2 / 3) / settings.Zoom;
+    const h = w * 3 / 2;
+    c.width = Math.max(1, Math.round(w));
+    c.height = Math.max(1, Math.round(c.width * 3 / 2));
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(img, Math.max(0, img.naturalWidth-w)*settings.Horizontal/100,
+      Math.max(0, img.naturalHeight-h)*settings.Vertical/100, w,h,0,0,c.width,c.height);
+  }, [editing, ready, settings, resetView]);
+  function cancel() { edit(false); change({editing:false}); setError(""); }
+  function save() {
+    if (resetView) { change({file:item.originalFile || item.file, editing:false}); edit(false); return; }
+    setSaving(true); setError("");
+    canvas.current.toBlob(blob => {
+      setSaving(false);
+      if (!blob) { setError("Could not save crop. Try again."); return; }
+      loaded(false);
+      change({file:new File([blob], "crop.png", {type:"image/png"}), editing:false});
+      edit(false);
+    }, "image/png");
+  }
   return <article className="queueCard">
-    {src && <img hidden={editing} ref={image} src={src} onLoad={()=>loaded(true)} alt={item.name}/>}
-    {editing && <>
-      <canvas ref={canvas}/>
-      {Object.keys(settings).map(k=><label key={k}>{k}
+    {src && <img style={editing && !resetView ? {display:"none"} : undefined} ref={image} src={src} onLoad={()=>loaded(true)} onError={()=>{loaded(false);setError("Could not open this image.");}} alt={item.name}/>}
+    {editing && <div className="da-crop">
+      <canvas ref={canvas} hidden={resetView} aria-label="Live crop preview"/>
+      <p>Adjust the portrait crop. Increase zoom to move in either direction.</p>
+      {Object.keys(settings).map(k=><label key={k}>{k} <output>{k==="Zoom"?settings[k].toFixed(2)+"×":settings[k]+"%"}</output>
         <input type="range" min={k==="Zoom"?1:0} max={k==="Zoom"?4:100} step={k==="Zoom"?0.05:1}
-          value={settings[k]} onChange={e=>adjust({...settings,[k]:Number(e.target.value)})}/>
+          disabled={busy||saving} value={settings[k]} onChange={e=>{setResetView(false);adjust(old=>({...old,[k]:Number(e.target.value)}));}}/>
       </label>)}
-      <button disabled={busy} onClick={()=>canvas.current.toBlob(blob=>{
-        if(!blob)return;
-        loaded(false);change({file:new File([blob],"crop.jpg",{type:"image/jpeg"}),editing:false});
-        edit(false);adjust({Zoom:1,Horizontal:50,Vertical:50});
-      },"image/jpeg",0.95)}>Apply square crop</button>
-    </>}
-    <input aria-label="Product name" maxLength={180} value={item.name} disabled={busy} onChange={e=>change({name:e.target.value})}/>
+      <div className="da-row"><button className="primary" disabled={busy||saving||!ready} onClick={save}>{saving?"Saving…":"Save Crop"}</button><button disabled={saving} onClick={()=>{adjust(defaults);setResetView(true);}}>Reset</button></div>
+    </div>}
+    {error && <p role="alert">{error}</p>}
+    <input aria-label="Product name" maxLength={180} value={item.name} disabled={busy||saving} onChange={e=>change({name:e.target.value})}/>
     <div className="da-row">
-      <button disabled={!ready||busy} onClick={()=>{change({editing:!editing});edit(!editing);}}>{editing?"Cancel crop":"Crop"}</button>
-      <button className="danger" disabled={busy} onClick={remove}>Remove</button>
+      <button disabled={!ready||busy||saving} onClick={()=>{if(editing)cancel();else{adjust(defaults);setResetView(true);edit(true);change({editing:true});}}}>{editing?"Cancel crop":"Crop"}</button>
+      <button className="danger" disabled={busy||saving} onClick={remove}>Remove</button>
     </div>
   </article>;
 }
@@ -133,12 +153,15 @@ function Admin(){
   const [message,tell]=useState("");
   const [drafts,write]=useState({});
   const next=useRef(0);
+  const [deleteIds,setDeleteIds]=useState([]);
+  const confirmDialog=useRef(null);
+  useEffect(()=>{if(deleteIds.length && !confirmDialog.current.open)confirmDialog.current.showModal();},[deleteIds]);
   const visible=products.filter(p=>p.name.toLowerCase().includes(search.toLowerCase().trim()));
   if(sort==="Oldest")visible.reverse();
   if(sort==="Name")visible.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
   function choose(files){
     const batch=Array.from(files).filter(f=>f.type.startsWith("image/")).map(file=>({
-      id:next.current++,file,name:file.name.replace(/\.[^/.]+$/,"").slice(0,180)
+      id:next.current++,file,originalFile:file,name:file.name.replace(/\.[^/.]+$/,"").slice(0,180)
     }));
     queue(old=>[...old,...batch]);tell("");
   }
@@ -196,23 +219,26 @@ function Admin(){
     }catch(e){tell(e.message);}finally{lock(false);}
   }
   async function remove(ids){
-    const names=products.filter(p=>ids.includes(p.id)).map(p=>p.name);
-    if(!window.confirm("Delete "+names.length+" from the live catalogue? Cloudinary files will remain.\n"+names.join("\n")))return;
-    lock(true);
+    lock(true);tell("");
     let count=0;
     try{
       for(const id of ids){
         await deleteDoc(doc(db,"products",id));
         setProducts(old=>old.filter(p=>p.id!==id));pick(old=>old.filter(v=>v!==id));count++;
       }
-      tell("Removed "+count+" from the catalogue.");
+
     }catch(e){tell("Removed "+count+". "+e.message);}finally{lock(false);}
   }
   return <div className="da">
+    <dialog className="da-confirm" ref={confirmDialog} onClose={()=>setDeleteIds([])} aria-labelledby="da-confirm-title">
+      <h2 id="da-confirm-title">{deleteIds.length>1?`Do you want to delete these ${deleteIds.length} products?`:"Do you want to delete this product?"}</h2>
+      <div className="da-row"><button autoFocus onClick={()=>confirmDialog.current.close()}>No</button><button className="primary" onClick={()=>{const ids=[...deleteIds];confirmDialog.current.close();remove(ids);}}>Yes</button></div>
+    </dialog>
     <aside><h1>LIXOR <small>Dashboard</small></h1>
+      <Link className="da-view-collection" to="/"><span aria-hidden="true">←</span> View Collection</Link>
       <nav>{["Products","Upload","Banner","Account"].map(t=>
         <button key={t} disabled={busy} aria-pressed={tab===t} onClick={()=>{show(t);tell("");}}>{t}</button>)}</nav>
-      <Link to="/">View collection ↗</Link>
+
     </aside>
     <main>
       <div className="da-row"><h2>{tab}</h2>
@@ -226,10 +252,9 @@ function Admin(){
         <div className="da-row tools">
           <input type="search" placeholder="Search products" aria-label="Search products" value={search} onChange={e=>{find(e.target.value);pick([]);}}/>
           <select aria-label="Sort products" value={sort} onChange={e=>order(e.target.value)}>
-            <option>Newest</option><option>Oldest</option><option>Name</option>
+            <option>Newest</option><option>Oldest</option><option value="Name">By name</option>
           </select>
-          <button disabled={busy||!visible.length} onClick={()=>pick(selected.length?[]:visible.map(p=>p.id))}>{selected.length?"Clear selection":"Select visible"}</button>
-          {!!selected.length && <button className="danger" disabled={busy} onClick={()=>remove(selected)}>Delete selected ({selected.length})</button>}
+          {!!selected.length && <button className="danger" disabled={busy} onClick={()=>setDeleteIds([...selected])}>Delete selected ({selected.length})</button>}
         </div>
         {!loading&&!visible.length&&<p>No matching products.</p>}
         <div className="da-grid">{visible.map(p=>{
@@ -243,7 +268,7 @@ function Admin(){
               <div className="da-row"><button disabled={busy||!value.trim()||value.trim()===p.name} onClick={()=>rename(p.id)}>Save</button><button disabled={busy} onClick={()=>clearDraft(p.id)}>Cancel</button></div>
             </> : <><p className="da-product-name">{p.name}</p><div className="da-row da-actions">
               <button aria-label={"Edit "+p.name} title="Edit" disabled={busy} onClick={()=>write(old=>({...old,[p.id]:p.name}))}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 20H4v-8L16 0l8 8-12 12z" transform="translate(2 2) scale(.8)"/><path d="m13 5 6 6"/></svg></button>
-              <button className="danger" aria-label={"Delete "+p.name} title="Delete" disabled={busy} onClick={()=>remove([p.id])}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg></button>
+              <button className="danger" aria-label={"Delete "+p.name} title="Delete" disabled={busy} onClick={()=>setDeleteIds([p.id])}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg></button>
             </div></>}
           </article>;
         })}</div>

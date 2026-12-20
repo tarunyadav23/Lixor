@@ -38,3 +38,55 @@
 .lx-verify { background: #faf6ed; }
 .lx-verify p { margin: 0 0 5px; }
 .lx-details { display: grid; gap: 6px; overflow-wrap: anywhere; font-size: 15px; }
+
+/* Shared warm-neutral account theme */
+.lx-auth.lx-auth {font-family:"Segoe UI",system-ui,sans-serif;font-size:16px;background:radial-gradient(ellipse at 15% 10%,#f9f5ee 0%,transparent 50%),linear-gradient(135deg,#ded7cc,#eee9e1 55%,#d7d0c6)}
+.lx-auth .lx-panel {background:#fffcf8;border-color:#d9d0c4;box-shadow:0 18px 55px #392c2024}
+.lx-auth .lx-panel h1 {font:700 32px/1.2 "Segoe UI",system-ui,sans-serif;letter-spacing:-.035em}
+.lx-auth .lx-brand {font-family:"Segoe UI",system-ui,sans-serif}
+.lx-auth label,.lx-auth .lx-details {font-size:16px}
+.lx-auth .lx-secondary {margin-top:18px}
+.lx-auth .lx-text,.lx-auth .lx-switch,.lx-auth .lx-back {font-size:15px}
+
+.lx-auth,.lx-user-link,.lx-wait {background:var(--lx-page-bg,#E8E6E1);font-family:var(--lx-font,Outfit,system-ui,sans-serif)}
+.lx-auth .lx-brand,.lx-auth .lx-brand span,.lx-auth .lx-panel h1 {font-family:var(--lx-font,Outfit,system-ui,sans-serif)}
+.lx-auth .lx-brand {font-weight:800;font-style:normal}
+.lx-auth .lx-panel h1 {font-weight:700}
+.lx-auth .lx-back-top {display:inline-flex;align-items:center;padding:10px 15px;border:1px solid #bcb7ae;border-radius:9px;text-decoration:none;font-weight:600;margin-bottom:20px;background:#ffffff80}
+.lx-auth .lx-details strong {font-size:22px;overflow-wrap:anywhere}
+
+/* 27: responsive signed-in account layout; auth forms retain their width. */
+.lx-auth.lx-account-page {place-items:start center;padding:clamp(24px,4vw,60px) 16px;background:var(--lx-page-bg,#E8E6E1);font-family:var(--lx-font,Outfit,system-ui,sans-serif)}
+.lx-account-page .lx-layout {width:min(94%,1320px)}
+.lx-account-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:clamp(20px,4vw,60px)}
+.lx-account-profile {display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px 16px;background:#f2efe9;border-radius:12px;min-width:0;overflow-wrap:anywhere}
+.lx-account-avatar {width:96px;height:96px;border-radius:50%;object-fit:cover;background:#222;color:white}
+.lx-account-initial {display:grid;place-items:center;font-size:38px;font-weight:700}
+.lx-account-grid h2 {font-size:24px;margin:16px 0 12px;font-weight:700;overflow-wrap:anywhere}
+.lx-account-role {background:#e4dfd6;border-radius:20px;padding:6px 14px;font-size:14px;font-weight:600}
+.lx-account-info {min-width:0;padding:8px 0}
+.lx-account-fields {margin:0;display:grid;gap:0}
+.lx-account-fields div {padding:16px 0;border-bottom:1px solid #ded8cf;overflow-wrap:anywhere}
+.lx-account-fields dt {font-size:14px;color:#625e58;margin-bottom:5px}
+.lx-account-fields dd {margin:0;font-size:18px;font-weight:500}
+@media(max-width:700px){.lx-account-page .lx-layout{width:100%}.lx-account-grid{grid-template-columns:minmax(0,1fr);gap:16px}.lx-account-profile{padding:24px 12px}.lx-account-grid h2{font-size:21px}}
+
+/* Wider account layout; authentication forms remain compact. */
+@media(min-width:701px){.lx-auth.lx-account-page{padding-inline:0}.lx-account-page .lx-layout{width:95%;max-width:none}}
+.lx-name-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.lx-name-edit{margin:12px 0}
+.lx-name-edit input{width:100%}
+.lx-name-edit .lx-primary,.lx-name-edit .lx-secondary{width:auto;padding:8px 20px;margin:12px 0 0}
+.lx-name-button{margin-left:12px}
+
+/* 31–32: inline name editing and prominent admin shortcut */
+.lx-inline-name{display:flex;align-items:center;gap:8px;max-width:100%;margin:0}
+.lx-auth .lx-inline-name input{flex:1;min-width:0;width:auto;margin:0;font-size:inherit}
+.lx-inline-name button{flex:0 0 44px;height:44px;border:1px solid #c9c4ba;border-radius:8px;background:#fff;color:#222;font-size:20px}
+.lx-inline-name button[type=submit]{background:#181818;color:white;border-color:#181818}
+.lx-auth .lx-admin-entry{display:flex;align-items:center;justify-content:center;gap:12px;min-height:56px;padding:14px 20px;margin:0 0 20px;background:#181818;color:white;border-radius:12px;text-decoration:none;font-weight:600;font-size:17px;box-shadow:0 5px 14px #0003;transition:background .2s,transform .2s}
+.lx-admin-entry svg{width:22px;height:22px;flex:none}.lx-admin-entry span{margin-left:4px}
+.lx-auth .lx-admin-entry:hover{background:#353535;transform:translateY(-1px)}
+.lx-admin-entry:focus-visible,.lx-inline-name button:focus-visible{outline:2px solid #555;outline-offset:3px}
+@media(min-width:701px){.lx-auth .lx-admin-entry{width:max-content;max-width:100%;margin-left:auto}}
+@media(max-width:700px){.lx-auth .lx-admin-entry{width:100%}.lx-inline-name{gap:5px}.lx-inline-name button{flex-basis:40px}}
