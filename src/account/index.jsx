@@ -129,13 +129,16 @@ function AccountForm({ mode }) {
 
   const account = currentUser && (mode === "account" || (!busy && error));
 
-  const title = needsName && !busy ? "Enter your name" : account ? "My account" : signup ? "Create account" : reset ? "Reset password" : "Welcome back";
+  const title = needsName && !busy ? "Enter your name" : account ? "My account" : signup ? "Create account" : reset ? "Reset password" : "Welcome to LIXOR";
   const actionText = signup ? "Create account" : reset ? "Send reset link" : "Sign in";
   const disabled = Boolean(busy);
   return (
     <main className={`lx-auth${account ? " lx-account-page" : ""}`}>
+      <Link className="lx-back-top" to={!currentUser && (signup || reset) ? "/login" : "/"} aria-label={!currentUser && (signup || reset) ? "Back to sign in" : "Back to catalogue"}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7" /></svg>
+      </Link>
       <div className="lx-layout">
-        <Link className="lx-back-top" to="/">← Back</Link>
+        
         <Link className="lx-brand" to="/">LIXOR <span>by MV Lite</span></Link>
         {account && isAdmin && <Link className="lx-admin-entry" to="/admin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg> Admin Dashboard <span aria-hidden="true">→</span></Link>}
         <section className="lx-panel" aria-labelledby="lx-title">
@@ -190,6 +193,12 @@ function AccountForm({ mode }) {
               {!reset && (
                 <>
                   <button type="button" className="lx-secondary" onClick={() => run("google")} disabled={disabled}>
+                    <svg className="lx-google-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+                      <path fill="#4285F4" d="M43.61 24.46c0-1.36-.12-2.66-.35-3.92H24v7.42h11a9.4 9.4 0 0 1-4.08 6.17v5.14h6.61c3.87-3.56 6.08-8.8 6.08-14.81z"/>
+                      <path fill="#34A853" d="M24 44c5.51 0 10.13-1.83 13.51-4.73l-6.61-5.14c-1.83 1.23-4.17 1.96-6.9 1.96-5.32 0-9.83-3.59-11.44-8.42H5.74v5.3A20 20 0 0 0 24 44z"/>
+                      <path fill="#FBBC05" d="M12.56 27.67a12 12 0 0 1 0-7.34v-5.3H5.74a20 20 0 0 0 0 17.94z"/>
+                      <path fill="#EA4335" d="M24 11.91c3 0 5.69 1.03 7.81 3.06l5.86-5.86C34.12 5.8 29.5 4 24 4A20 20 0 0 0 5.74 15.03l6.82 5.3C14.17 15.5 18.68 11.91 24 11.91z"/>
+                    </svg>
                     {busy === "google" ? "Connecting…" : "Continue with Google"}
                   </button>
                   <div className="lx-divider">or</div>

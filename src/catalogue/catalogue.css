@@ -191,3 +191,8 @@
 
 /* 25: keep the wordmark and subtitle together; preserve typography. */
 @media(min-width:701px){.lx-shop .lx-logo{justify-content:flex-start;gap:clamp(8px,1vw,16px)}}
+
+/* Directional banner transition; keep full image sizing and blurred backdrop. */
+.lx-shop .lx-rotator .lx-poster, .lx-shop .lx-rotator .lx-feature-copy h2 {animation:lx-banner-slide .36s ease-out both}
+@keyframes lx-banner-slide {from {opacity:.25;transform:translateX(var(--lx-slide-from,32px))} to {opacity:1;transform:translateX(0)}}
+@media(prefers-reduced-motion:reduce){.lx-shop .lx-rotator .lx-poster,.lx-shop .lx-rotator .lx-feature-copy h2{animation:none}}

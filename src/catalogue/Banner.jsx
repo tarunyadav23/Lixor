@@ -64,21 +64,23 @@ export function Banner({products, viewing, open}) {
   const list = picks.length ? picks : products.slice(0,limit);
   const count = list.length;
   const [position, setPosition] = useState(0);
+  const [direction, setDirection] = useState(1);
   const [paused, pause] = useState(()=>Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches));
   const touch = useRef(null);
   const lastSwipe = useRef(0);
-  const index = position % count;
+  const index = count ? position % count : 0;
   const item = list[index];
   useEffect(()=>{
     if (paused || viewing || count<2) return;
-    const timer = setInterval(()=>{if(!document.hidden)setPosition(i=>(i+1)%count);},5000);
+    const timer = setInterval(()=>{if(!document.hidden){setDirection(1);setPosition(i=>(i+1)%count);}},3000);
     return ()=>clearInterval(timer);
   },[count,paused,viewing]);
+  if (!item) return null;
   function preview(){
     if(Date.now()-lastSwipe.current>400) open({list:products,start:products.findIndex(p=>p.id===item.id)});
   }
   return <div className="lx-rotator">
-    <section className="lx-feature" aria-label="Featured designs"
+    <section className="lx-feature" style={{"--lx-slide-from": direction > 0 ? "32px" : "-32px"}} aria-label="Featured designs"
       onTouchStart={e=>{touch.current=e.touches.length===1?e.touches[0]:null;}}
       onTouchCancel={()=>{touch.current=null;}}
       onTouchEnd={e=>{
@@ -86,8 +88,8 @@ export function Banner({products, viewing, open}) {
         const dx=e.changedTouches[0].clientX-touch.current.clientX;
         const dy=e.changedTouches[0].clientY-touch.current.clientY;
         touch.current=null;
-        if(Math.abs(dx)>Math.max(40,Math.abs(dy))){
-          lastSwipe.current=Date.now();pause(true);setPosition((index+count+(dx<0?1:-1))%count);
+        if(count>1 && Math.abs(dx)>Math.max(40,Math.abs(dy))){
+          lastSwipe.current=Date.now();pause(true);setDirection(dx<0?1:-1);setPosition((index+count+(dx<0?1:-1))%count);
         }
       }}>
       <div className="lx-feature-copy">
@@ -96,13 +98,13 @@ export function Banner({products, viewing, open}) {
         <button onClick={preview}>View design ↗</button>
       </div>
       <button className="lx-feature-art" aria-label={"Preview "+item.name} onClick={preview}>
-        <img className="lx-wash" src={item.image} alt=""/>
+        <img key={item.id} className="lx-wash" src={item.image} alt=""/>
         <span className="lx-poster-frame"><img key={item.id} className="lx-poster" src={item.image} alt={item.name}/></span>
       </button>
     </section>
     {count>1 && <div className="lx-dots">
       {list.map((p,i)=><button key={p.id} aria-label={"Show "+p.name} aria-pressed={index===i}
-        onClick={()=>{pause(true);setPosition(i);}}/>)}
+        onClick={()=>{pause(true);setDirection(i>=index?1:-1);setPosition(i);}}/>)}
       <button className="lx-pause" aria-label={paused?"Play slideshow":"Pause slideshow"} title={paused?"Play":"Pause"} onClick={()=>pause(!paused)}><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{paused?<path d="M8 5v14l12-7z"/>:<><rect x="7" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></>}</svg></button>
     </div>}
   </div>;

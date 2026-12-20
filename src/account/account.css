@@ -90,3 +90,33 @@
 .lx-admin-entry:focus-visible,.lx-inline-name button:focus-visible{outline:2px solid #555;outline-offset:3px}
 @media(min-width:701px){.lx-auth .lx-admin-entry{width:max-content;max-width:100%;margin-left:auto}}
 @media(max-width:700px){.lx-auth .lx-admin-entry{width:100%}.lx-inline-name{gap:5px}.lx-inline-name button{flex-basis:40px}}
+
+/* 34–37: compact authentication layout and independent back navigation. */
+.lx-auth.lx-auth { position:relative; background:var(--lx-page-bg,#E8E6E1); font-family:var(--lx-font,Outfit,system-ui,sans-serif); }
+.lx-auth .lx-back-top { position:absolute; top:max(12px,env(safe-area-inset-top)); left:max(16px,env(safe-area-inset-left)); display:grid; place-items:center; width:44px; height:44px; padding:0; margin:0; border:0; border-radius:50%; background:#ffffff80; color:#222; z-index:2; transition:background .2s; }
+.lx-auth .lx-back-top:hover { background:#fff; }
+.lx-back-top svg { width:23px; height:23px; }
+.lx-auth:not(.lx-account-page) { padding:64px 16px 16px; place-items:center; }
+.lx-auth:not(.lx-account-page) .lx-layout { width:min(100%,680px); }
+.lx-auth:not(.lx-account-page) .lx-brand { margin-bottom:14px; font-size:clamp(30px,6vw,44px); }
+.lx-auth:not(.lx-account-page) .lx-panel { padding:clamp(16px,3vw,28px); }
+.lx-auth:not(.lx-account-page) .lx-panel h1 { margin:0 0 12px; font-size:clamp(25px,4vw,32px); }
+.lx-auth:not(.lx-account-page) label { margin-top:10px; }
+.lx-auth:not(.lx-account-page) input { padding:10px 12px; margin-top:5px; }
+.lx-auth:not(.lx-account-page) .lx-password input { padding-right:65px; }
+.lx-auth:not(.lx-account-page) .lx-secondary { margin-top:8px; gap:10px; }
+.lx-google-icon { width:22px; height:22px; flex:none; }
+.lx-auth:not(.lx-account-page) .lx-divider { margin:12px 0; }
+.lx-auth:not(.lx-account-page) .lx-primary { margin-top:14px; }
+.lx-auth:not(.lx-account-page) .lx-switch { margin-top:14px; }
+.lx-auth.lx-account-page { padding-top:max(64px,calc(env(safe-area-inset-top) + 56px)); }
+@media(max-width:700px) {
+ .lx-auth:not(.lx-account-page) { padding-inline:12px; }
+ .lx-auth .lx-back-top { left:max(12px,env(safe-area-inset-left)); }
+}
+/* Natural page scrolling remains available for short screens, keyboard and messages. */
+@media(max-height:720px) {
+ .lx-auth:not(.lx-account-page) { place-items:start center; }
+ .lx-auth:not(.lx-account-page) .lx-brand { margin-bottom:10px; }
+ .lx-auth:not(.lx-account-page) .lx-panel { padding-block:16px; }
+}
