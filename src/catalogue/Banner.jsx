@@ -1,0 +1,109 @@
+import React, { useEffect, useRef, useState } from "react";
+import { doc, onSnapshot, setDoc } from "firebase/firestore";
+import { db } from "../firebase";
+
+const settings = () => doc(db, "settings", "homepage");
+const limit = 5;
+
+function useBannerIds() {
+  const [ids, setIds] = useState(null);
+  const [error, setError] = useState(false);
+  useEffect(() => onSnapshot(settings(), snap => {
+    const value = snap.data()?.productIds;
+    setIds(Array.isArray(value) ? Array.from(new Set(value)).slice(0,limit) : []);
+  }, () => setError(true)), []);
+  return { ids, error };
+}
+
+export function BannerPicker({products}) {
+  const {ids,error} = useBannerIds();
+  const [draft, edit] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [message, say] = useState("");
+  const selected = (draft ?? ids ?? []).filter(id => products.some(p => p.id === id));
+  function change(next) {edit(next);say("");}
+  async function save() {
+    setBusy(true);
+    try {
+      await setDoc(settings(), {productIds:selected});
+      edit(null);
+      say("Banner saved.");
+    } catch {say("Could not save. Check your admin UID and Firestore rules.");}
+    finally {setBusy(false);}
+  }
+  return <section className="lx-picker">
+    <h2>Homepage banner</h2>
+    {error ? <p role="alert">Cannot read settings/homepage. Check the included Firestore rule and refresh.</p> :
+      !ids ? <p>Loading banner…</p> : <>
+      <p>{selected.length ? "Products rotate in the order below." : "Automatic mode uses the five newest designs."}</p>
+      <fieldset disabled={busy}>
+        {selected.map((id,i)=>{
+          const item = products.find(p=>p.id===id);
+          return <div className="lx-choice" key={id}>
+            <img src={item.image} alt=""/><strong>{i+1}. {item.name}</strong>
+            {i>0 && <button onClick={()=>{const next=[...selected];next.splice(i,1);next.splice(i-1,0,id);change(next);}}>Move up</button>}
+            <button onClick={()=>change(selected.filter(v=>v!==id))}>Remove</button>
+          </div>;
+        })}
+        <select aria-label="Add to homepage banner" value="" disabled={selected.length>=limit}
+          onChange={e=>change([...selected,e.target.value])}>
+          <option value="" disabled>Add a product ({selected.length}/5)</option>
+          {products.filter(p=>!selected.includes(p.id)).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
+        </select>
+        <button onClick={()=>change([])}>Use newest designs</button>
+        <button className="lx-commit" onClick={save}>{busy?"Saving…":"Save banner"}</button>
+      </fieldset>
+      <div role="status">{message}</div>
+    </>}
+  </section>;
+}
+
+export function Banner({products, viewing, open}) {
+  const {ids} = useBannerIds();
+  const picks = (ids || []).map(id=>products.find(p=>p.id===id)).filter(Boolean);
+  const list = picks.length ? picks : products.slice(0,limit);
+  const count = list.length;
+  const [position, setPosition] = useState(0);
+  const [paused, pause] = useState(()=>Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches));
+  const touch = useRef(null);
+  const lastSwipe = useRef(0);
+  const index = position % count;
+  const item = list[index];
+  useEffect(()=>{
+    if (paused || viewing || count<2) return;
+    const timer = setInterval(()=>{if(!document.hidden)setPosition(i=>(i+1)%count);},5000);
+    return ()=>clearInterval(timer);
+  },[count,paused,viewing]);
+  function preview(){
+    if(Date.now()-lastSwipe.current>400) open({list:products,start:products.findIndex(p=>p.id===item.id)});
+  }
+  return <div className="lx-rotator">
+    <section className="lx-feature" aria-label="Featured designs"
+      onTouchStart={e=>{touch.current=e.touches.length===1?e.touches[0]:null;}}
+      onTouchCancel={()=>{touch.current=null;}}
+      onTouchEnd={e=>{
+        if(!touch.current)return;
+        const dx=e.changedTouches[0].clientX-touch.current.clientX;
+        const dy=e.changedTouches[0].clientY-touch.current.clientY;
+        touch.current=null;
+        if(Math.abs(dx)>Math.max(40,Math.abs(dy))){
+          lastSwipe.current=Date.now();pause(true);setPosition((index+count+(dx<0?1:-1))%count);
+        }
+      }}>
+      <div className="lx-feature-copy">
+        <span>{picks.length?"Featured design":"Latest designs"}</span>
+        <h2 key={item.id}>{item.name}</h2>
+        <button onClick={preview}>View design ↗</button>
+      </div>
+      <button className="lx-feature-art" aria-label={"Preview "+item.name} onClick={preview}>
+        <img className="lx-wash" src={item.image} alt=""/>
+        <span className="lx-poster-frame"><img key={item.id} className="lx-poster" src={item.image} alt={item.name}/></span>
+      </button>
+    </section>
+    {count>1 && <div className="lx-dots">
+      {list.map((p,i)=><button key={p.id} aria-label={"Show "+p.name} aria-pressed={index===i}
+        onClick={()=>{pause(true);setPosition(i);}}/>)}
+      <button className="lx-pause" aria-label={paused?"Play slideshow":"Pause slideshow"} title={paused?"Play":"Pause"} onClick={()=>pause(!paused)}><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{paused?<path d="M8 5v14l12-7z"/>:<><rect x="7" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></>}</svg></button>
+    </div>}
+  </div>;
+}
