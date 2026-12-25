@@ -360,3 +360,9 @@ html body,button,input,select,textarea{font-family:Arial,Helvetica,sans-serif} .
   .lx-shop .lx-detail-description{margin-bottom:20px;}
   .lx-shop .lx-detail-note{margin-top:auto;margin-bottom:0;}
 }
+
+/* Correction 49: use the existing desktop theme colours for mobile product action icons. */
+@media (max-width:780px), (hover:none) and (pointer:coarse){
+  .da .da-grid > article > .da-actions > button:not(.danger) svg{color:var(--lx-control-ink,#181818);stroke:currentColor;}
+  .da .da-grid > article > .da-actions > button.danger svg{color:var(--lx-accent,#c91430);stroke:currentColor;}
+}
