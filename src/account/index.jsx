@@ -1,3 +1,4 @@
+import ConfirmDialog from "../ConfirmDialog";
 import Toast from "../Toast";
 import Icon from "../Icon";
 import React, { useState } from "react";
@@ -56,6 +57,7 @@ function AccountForm({ mode }) {
     currentUser, loading, isAdmin, loginUser, loginWithGoogle, registerUser,
     logoutUser, resetPassword, resendVerificationEmail,
   } = useAuth();
+  const [confirmLogout,setConfirmLogout]=useState(false);
   const [signedOut, setSignedOut] = useState(false);
   const location = useLocation();
   const signup = mode === "signup";
@@ -141,6 +143,7 @@ function AccountForm({ mode }) {
   const disabled = Boolean(busy);
   return (
     <main className={`lx-auth${account ? " lx-account-page" : ""}`}>
+      <ConfirmDialog open={confirmLogout} title="Are you sure you want to sign out?" onCancel={()=>setConfirmLogout(false)} onConfirm={()=>{setConfirmLogout(false);run("logout");}}/>
       <Link className="lx-back-top" to={!currentUser && (signup || reset) ? "/login" : "/"} aria-label={!currentUser && (signup || reset) ? "Back to sign in" : "Back to catalogue"}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7" /></svg>
       </Link>
@@ -166,7 +169,7 @@ function AccountForm({ mode }) {
                   {currentUser.photoURL ? <img className="lx-account-avatar" src={currentUser.photoURL} alt="" referrerPolicy="no-referrer" /> : <div className="lx-account-avatar lx-account-initial" aria-hidden="true">{(accountName || "User").charAt(0).toUpperCase()}</div>}
                   <h2>{accountName || "Name not set"}</h2>
                   {isAdminIdentity(currentUser)&&<span className="lx-account-role">Administrator</span>}
-                  <button type="button" className="lx-text lx-center" disabled={disabled} onClick={() => run("logout")}>
+                  <button type="button" className="lx-text lx-center" disabled={disabled} onClick={() => setConfirmLogout(true)}>
                     {busy === "logout" ? "Signing out…" : "Sign out"}
                   </button>
                 </aside>

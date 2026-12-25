@@ -1,3 +1,4 @@
+import ConfirmDialog from "./ConfirmDialog";
 import CatalogueTools from "./CatalogueTools";
 import PageMetadata from "./PageMetadata";
 import Toast from "./Toast";
@@ -71,7 +72,7 @@ export default function AppWrapper() {
 }
 
 function AnimatedRoutes({children}){const location=useLocation();return <div className="lx-route" key={location.pathname}><Routes location={location}>{children}</Routes></div>;}
-function InfoPage({missing=false}){return <main className="lx-wrap lx-info-page"><Link to="/">← Collection</Link><h1>{missing?"Page not found":"About LIXOR"}</h1><p>{missing?"This page may have moved or is no longer available.":"Explore LIXOR footwear designs, available sizes and product information in our collection. Product enquiries and orders are handled directly by LIXOR."}</p></main>;}
+function InfoPage({missing=false}){return <main className="lx-wrap lx-info-page"><Link className="lx-info-back" to="/">← Collection</Link><section className="lx-info-card"><h1>{missing?"Page not found":"About LIXOR"}</h1><p>{missing?"This page may have moved or is no longer available.":"Explore LIXOR footwear designs, available sizes and product information in our collection. Product enquiries and orders are handled directly by LIXOR."}</p></section></main>;}
 async function fetchProducts() {
   const q = query(collection(db, "products"), orderBy("createdAt", "desc"));
   const snapshot = await getDocs(q);
@@ -192,8 +193,7 @@ function Admin({preview,setPreview}){
   function closeEdit(){if(busy)return;if(discard){setDiscard(false);return;}if(dirty)setDiscard(true);else finishEdit();}
 
   const [deleteIds,setDeleteIds]=useState([]);
-  const confirmDialog=useRef(null);
-  useEffect(()=>{if(deleteIds.length && !confirmDialog.current.open)confirmDialog.current.showModal();},[deleteIds]);
+
   const visible=products.filter(p=>(p.name||"").toLowerCase().includes(search.toLowerCase().trim()) && matchesSizes(p,sizes));
   if(sort==="Oldest")visible.reverse();
   if(sort==="Name")visible.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
@@ -251,29 +251,26 @@ function Admin({preview,setPreview}){
   }
   return <div className="da">
     <dialog ref={editDialog} className="da-edit-dialog" aria-labelledby="edit-title" onCancel={e=>{e.preventDefault();closeEdit();}}>
-      {discard&&<div className="da-discard-overlay"><section role="alertdialog" aria-labelledby="discard-title" aria-describedby="discard-text"><h2 id="discard-title">Discard unsaved changes?</h2><p id="discard-text">Your changes to this product will be lost.</p><div className="da-row"><button onClick={finishEdit}>Discard Changes</button><button autoFocus onClick={()=>setDiscard(false)}>Continue Editing</button></div></section></div>}
-      {draft&&<div inert={discard?"":undefined} aria-hidden={discard||undefined}><EditFields draft={draft} change={patch=>setDraft(d=>({...d,...patch}))} busy={busy} close={closeEdit} save={rename}/></div>}
+      <ConfirmDialog open={discard} title="Discard unsaved changes?" description="Your changes to this product will be lost." no="Continue Editing" yes="Discard Changes" onCancel={()=>setDiscard(false)} onConfirm={finishEdit}/>
+
+      {draft&&<div inert={discard||undefined} aria-hidden={discard||undefined}><EditFields draft={draft} change={patch=>setDraft(d=>({...d,...patch}))} busy={busy} close={closeEdit} save={rename}/></div>}
     </dialog>
-    <dialog className="da-confirm" ref={confirmDialog} onClose={()=>setDeleteIds([])} aria-labelledby="da-confirm-title">
-      <h2 id="da-confirm-title">{deleteIds.length>1?`Do you want to delete these ${deleteIds.length} products?`:"Do you want to delete this product?"}</h2>
-      <div className="da-row"><button autoFocus onClick={()=>confirmDialog.current.close()}>No</button><button className="primary" onClick={()=>{const ids=[...deleteIds];confirmDialog.current.close();remove(ids);}}>Yes</button></div>
-    </dialog>
-    <aside><h1><span className="lx-brand-mark">LIXOR</span> <small>Dashboard</small></h1>
+    <ConfirmDialog open={deleteIds.length>0} title={deleteIds.length>1?`Do you want to delete these ${deleteIds.length} products?`:"Do you want to delete this product?"} onCancel={()=>setDeleteIds([])} onConfirm={()=>{const ids=[...deleteIds];setDeleteIds([]);remove(ids);}}/>
+    <aside><div className="da-heading"><h1><span className="lx-brand-mark">LIXOR</span> <small>Dashboard</small></h1><Link className="da-profile-link da-mobile-profile" to="/account" aria-label="My account" title="My account"><span>{(currentUser.displayName||currentUser.email||"A").charAt(0).toUpperCase()}</span>{currentUser.photoURL&&<img src={currentUser.photoURL} alt="" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.style.display="none";}}/>}</Link></div>
       <Link className="da-view-collection" to="/"><span aria-hidden="true"><Icon name="back"/></span> View Collection</Link>
-      <nav>{["Products","Banner"].map(t=>
-        <button key={t} disabled={busy} aria-pressed={tab===t||(tab==="Upload"&&t==="Products")} onClick={()=>navigateTab(t)}><Icon name={t==="Products"?"grid":"image"}/> {t}</button>)}</nav>
+      <nav>{["Products","Banner","Maintenance Tools"].map(t=>
+        <button key={t} disabled={busy} aria-pressed={tab===t||(tab==="Upload"&&t==="Products")} onClick={()=>navigateTab(t)}><Icon name={t==="Products"?"grid":t==="Banner"?"image":"tools"}/> <span className="da-nav-full">{t}</span><span className="da-nav-short">{t==="Maintenance Tools"?"Maintenance":t}</span></button>)}</nav>
 
     </aside>
     <main>
       <div className="da-row"><h2>{tab==="Upload"?"Add a new product":tab}</h2><details className="da-theme"><summary aria-label="Preview website theme" title="Preview website theme"><Icon name="theme"/></summary><div><strong>Private theme preview</strong><select aria-label="Website theme" value={preview} onChange={e=>setPreview(e.target.value)}><option value="original">Original</option><option value="mono">Premium Monochrome</option><option value="gold">Luxury Charcoal &amp; Gold</option><option value="turquoise">Turquoise &amp; Limestone</option></select><small>Only your current session changes.</small></div></details>
         {tab==="Products" && <button className="primary" disabled={busy||!draftReady} onClick={()=>{tell("");show("Upload");}}><Icon name="plus"/> Add Photos</button>}
-        {tab==="Products"&&<Link className="da-profile-link" to="/account" aria-label="My account" title="My account"><span>{(currentUser.displayName||currentUser.email||"A").charAt(0).toUpperCase()}</span>{currentUser.photoURL&&<img src={currentUser.photoURL} alt="" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.style.display="none";}}/>}</Link>}
+        {tab==="Products"&&<Link className="da-profile-link da-desktop-profile" to="/account" aria-label="My account" title="My account"><span>{(currentUser.displayName||currentUser.email||"A").charAt(0).toUpperCase()}</span>{currentUser.photoURL&&<img src={currentUser.photoURL} alt="" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.style.display="none";}}/>}</Link>}
       </div>
       {loading && <p>Loading…</p>}
       {error && <p role="alert">{error}</p>}
       <Toast message={message} kind={messageKind} onDismiss={()=>tell("")}/>
       <section hidden={tab!=="Products"}>
-        <CatalogueTools user={currentUser} backend={BACKEND_URL} />
         <ProductToolbar search={search} onSearch={v=>{find(v);pick([]);}} sizes={sizes} onSizes={v=>{setSizes(v);pick([]);}} count={visible.length} sort={sort} onSort={order} byName/>
         {!!selected.length && <button className="danger" disabled={busy} onClick={()=>setDeleteIds([...selected])}>Delete selected ({selected.length})</button>}
         {!loading&&!error&&!visible.length&&<p>No matching products.</p>}
@@ -299,6 +296,7 @@ function Admin({preview,setPreview}){
         {items.some(i=>i.editing)&&<p>Apply or cancel each crop before publishing.</p>}
         <button disabled={busy||!items.length} onClick={()=>setPreviewing(v=>!v)}>{previewing?"Close preview":"Preview before publishing"}</button>{previewing&&<div className="lx-draft-preview">{items.map(i=><DraftPreview key={i.id} item={i}/>)}</div>}<button className="primary" disabled={busy||loading||!!error||!items.length||items.some(i=>i.editing||!i.name.trim())} onClick={upload}>{busy?"Publishing…":items.length>1?`Publish Products (${items.length})`:"Publish Product"}</button><p className="da-publish-note">Publishing makes the product visible to customers.</p>
       </section>
+      {tab==="Maintenance Tools"&&<CatalogueTools user={currentUser} backend={BACKEND_URL}/>}
       <section hidden={tab!=="Banner"}>{!loading&&!error&&<BannerPicker products={products}/>}</section>
 
 

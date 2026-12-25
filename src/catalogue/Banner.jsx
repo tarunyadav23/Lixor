@@ -1,4 +1,5 @@
 import Icon from "../Icon";
+import {useNavigate} from "react-router-dom";
 import React, { useEffect, useRef, useState } from "react";
 import { doc, onSnapshot, setDoc } from "firebase/firestore";
 import { db } from "../firebase";
@@ -42,14 +43,14 @@ export function BannerPicker({products}) {
     {error ? <p role="alert">Could not load the banner. Please refresh and try again.</p> :
       !ids ? <p>Loading banner…</p> : <>
       <p>{selected.length ? "Products rotate in the order below." : "Automatic mode uses the five newest designs."}</p>
-      {preview&&<div className="da-banner-preview"><div className="da-banner-art"><img className="da-banner-blur" src={preview.image} alt=""/><img className="da-banner-photo" src={preview.image} alt={preview.name}/></div><strong>{preview.name}</strong><div className="da-row"><button onClick={()=>setPreviewIndex(i=>(i+previewList.length-1)%previewList.length)}><Icon name="back"/> Previous</button><span>{previewIndex%previewList.length+1} / {previewList.length}</span><button onClick={()=>setPreviewIndex(i=>(i+1)%previewList.length)}>Next <Icon name="right"/></button></div><small>Preview before saving</small></div>}
+      {preview&&<div className="da-banner-preview"><div className="da-banner-art"><img className="da-banner-blur" src={preview.image} alt=""/><img className="da-banner-photo" src={preview.image} alt={preview.name}/></div><strong>{preview.name}</strong><div className="da-row da-banner-controls"><button onClick={()=>setPreviewIndex(i=>(i+previewList.length-1)%previewList.length)}><Icon name="back"/> Previous</button><span>{previewIndex%previewList.length+1} / {previewList.length}</span><button onClick={()=>setPreviewIndex(i=>(i+1)%previewList.length)}>Next <Icon name="right"/></button></div><small>Preview before saving</small></div>}
       <fieldset disabled={busy}>
         {selected.map((id,i)=>{
           const item = products.find(p=>p.id===id);
           return <div className="lx-choice" key={id} draggable={!busy} onDragStart={e=>{drag.current=i;e.dataTransfer.setData("text/plain",id);}} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();if(!busy&&drag.current!==null)move(drag.current,i);drag.current=null;}} onDragEnd={()=>{drag.current=null;}}>
             <img src={item.image} alt=""/><strong>{i+1}. {item.name}</strong>
-            <button disabled={i===0} onClick={()=>move(i,i-1)}><Icon name="up"/> Move up</button><button disabled={i===selected.length-1} onClick={()=>move(i,i+1)}><Icon name="down"/> Move down</button>
-            <button onClick={()=>change(selected.filter(v=>v!==id))}>Remove</button>
+            <button className="da-banner-up" aria-label="Move up" title="Move up" disabled={i===0} onClick={()=>move(i,i-1)}><Icon name="up"/> <span>Move up</span></button><button className="da-banner-down" aria-label="Move down" title="Move down" disabled={i===selected.length-1} onClick={()=>move(i,i+1)}><Icon name="down"/> <span>Move down</span></button>
+            <button className="da-banner-remove" aria-label="Remove" title="Remove" onClick={()=>change(selected.filter(v=>v!==id))}><span className="da-banner-remove-icon"><Icon name="trash"/></span><span className="da-banner-remove-text">Remove</span></button>
           </div>;
         })}
         <select aria-label="Add to homepage banner" value="" disabled={selected.length>=limit}
@@ -65,7 +66,8 @@ export function BannerPicker({products}) {
   </section>;
 }
 
-export function Banner({products, viewing, open}) {
+export function Banner({products, viewing, open, remember}) {
+  const navigate = useNavigate();
   const {ids} = useBannerIds();
   const picks = (ids || []).map(id=>products.find(p=>p.id===id)).filter(Boolean);
   const list = picks.length ? picks : products.slice(0,limit);
@@ -116,7 +118,7 @@ export function Banner({products, viewing, open}) {
       <div className="lx-feature-copy">
         <span>{picks.length?"Featured design":"Latest designs"}</span>
         <h2 key={item.id}>{item.name}</h2>
-        <button onClick={preview}>View design <Icon name="external"/></button>
+        <button onClick={()=>{if(Date.now()-lastSwipe.current<=400)return;remember?.();navigate("/product/"+encodeURIComponent(item.id));}}>View design <Icon name="external"/></button>
       </div>
       <button className="lx-feature-art" aria-label={"Preview "+item.name} onClick={preview}>
         <img key={item.id} className="lx-wash" src={item.image} alt=""/>

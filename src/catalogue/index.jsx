@@ -177,7 +177,7 @@ export default function Catalogue({ products, loading, error, currentUser, check
     </div></header>
     <main className="lx-wrap">
       {!onlySaved && products.length > 0 && (
-        <Banner products={products} viewing={Boolean(viewer)} open={view} />
+        <Banner products={products} viewing={Boolean(viewer)} open={view} remember={remember} />
       )}
       <h1 id="lx-collection">{onlySaved ? "Favourites" : "Find Your Fit"}</h1>
       <ProductToolbar search={search} onSearch={setSearch} sizes={sizes} onSizes={setSizes} count={visible.length} sort={sort} onSort={setSort}/>
@@ -221,6 +221,22 @@ function ProductDetails({productId,currentUser,checking}) {
   const swipe=useRef(null);
   const swiped=useRef(false);
   const photos=product?[product.image,...(Array.isArray(product.extraPhotos)?product.extraPhotos:[])].filter(Boolean):[];
+  // Base desktop column proportions on the primary image, not the selected slide.
+  const primaryPhoto=photos[0];
+  const [galleryShare,setGalleryShare]=useState(0.4);
+  useEffect(()=>{
+    if(!primaryPhoto)return;
+    let active=true;
+    const image=new Image();
+    image.onload=()=>{
+      if(active&&image.naturalWidth&&image.naturalHeight){
+        const ratio=image.naturalWidth/image.naturalHeight;
+        setGalleryShare(Math.max(0.28,Math.min(0.58,0.45*ratio)));
+      }
+    };
+    image.src=primaryPhoto;
+    return ()=>{active=false;image.onload=null;};
+  },[primaryPhoto]);
   const [related,setRelated]=useState([]);
   useEffect(()=>{let active=true;getDocs(query(collection(db,"products"),orderBy("createdAt","desc"),limit(5))).then(s=>{if(active)setRelated(s.docs.filter(d=>d.id!==productId).slice(0,4).map(d=>({...d.data(),id:d.id})));}).catch(()=>{});return()=>{active=false;};},[productId]);
   const [loading,setLoading]=useState(true);
@@ -249,13 +265,14 @@ function ProductDetails({productId,currentUser,checking}) {
     try{const ref=doc(db,"users",uid,"wishlist",productId);if(saved)await deleteDoc(ref);else await setDoc(ref,{savedAt:serverTimestamp()});}catch{setNotice("Could not update favourites.");}finally{setPending(false);}
   }
   function share(){return shareProduct(product.id,setNotice);}
+  const detailActions = <div className="lx-detail-actions"><button disabled={checking||pending||(!!uid&&!ready)} aria-pressed={saved} aria-label={saved?"Unsave product":"Save product"} title={saved?"Unsave product":"Save product"} onClick={toggle}><Icon name="heart" filled={saved}/></button><button aria-label="Share product" title="Share product" onClick={share}><Icon name="external"/></button></div>;
   return <div className="lx-shop lx-product-page">
-    <header><div className="lx-wrap lx-detail-header"><Link to="/" state={{restoreBrowse:true}} aria-label="Back to collection"><Icon name="back"/></Link><Link to="/" className="lx-brand-mark">LIXOR</Link><Link to={uid?"/account":"/login"}>{uid?"My account":"Sign in"}</Link></div></header>
+    <header><div className="lx-wrap lx-detail-header"><Link to="/" state={{restoreBrowse:true}} aria-label="Back to collection"><Icon name="back"/></Link><Link to="/" className="lx-brand-mark">LIXOR</Link><Link to={uid?"/account":"/login"} aria-label={uid?"My account":"Sign in"} title={uid?"My account":"Sign in"}><span className="lx-detail-account-text">{uid?"My account":"Sign in"}</span><span className="lx-detail-account-icon"><Icon name="user"/></span></Link></div></header>
     <main className="lx-wrap">
-      {loading?<p role="status">Loading product…</p>:error?<p role="alert">{error}</p>:product&&<div className="lx-detail-grid">
-        <div className="lx-gallery"><div className="lx-gallery-slot"><button className="lx-detail-image" onTouchStart={e=>{swiped.current=false;swipe.current={x:e.touches[0].clientX,y:e.touches[0].clientY};}} onTouchEnd={e=>{const a=swipe.current;swipe.current=null;if(!a)return;const dx=e.changedTouches[0].clientX-a.x,dy=e.changedTouches[0].clientY-a.y;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)){swiped.current=true;setPhoto(i=>Math.max(0,Math.min(photos.length-1,i+(dx<0?1:-1))));swipe.current=null;}}} onClick={()=>{if(swiped.current){swiped.current=false;return;}setOpened(true);dialog.current.showModal();}} aria-label="Open full size product photo"><img src={photos[photo]} alt={product.name}/><span className="lx-expand" aria-hidden="true"><Icon name="expand"/></span></button></div>{photos.length>1&&<div className="lx-gallery-controls">{photos.map((url,i)=><button key={i} aria-label={`View photo ${i+1}`} aria-pressed={photo===i} onClick={()=>setPhoto(i)}><span aria-hidden="true"/></button>)}</div>}</div>
+      {loading?<p role="status">Loading product…</p>:error?<p role="alert">{error}</p>:product&&<div className="lx-detail-grid" style={{"--lx-gallery-share":`${galleryShare}fr`,"--lx-description-share":`${1-galleryShare}fr`}}>
+        <div className="lx-gallery"><div className="lx-gallery-slot"><div className="lx-photo-frame"><button className="lx-detail-image" onTouchStart={e=>{swiped.current=false;swipe.current={x:e.touches[0].clientX,y:e.touches[0].clientY};}} onTouchEnd={e=>{const a=swipe.current;swipe.current=null;if(!a)return;const dx=e.changedTouches[0].clientX-a.x,dy=e.changedTouches[0].clientY-a.y;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)){swiped.current=true;setPhoto(i=>Math.max(0,Math.min(photos.length-1,i+(dx<0?1:-1))));swipe.current=null;}}} onClick={()=>{if(swiped.current){swiped.current=false;return;}setOpened(true);dialog.current.showModal();}} aria-label="Open full size product photo"><img src={photos[photo]} alt={product.name}/><span className="lx-expand" aria-hidden="true"><Icon name="expand"/></span></button><div className="lx-mobile-photo-actions">{detailActions}</div></div></div>{photos.length>1&&<div className="lx-gallery-controls">{photos.map((url,i)=><button key={i} aria-label={`View photo ${i+1}`} aria-pressed={photo===i} onClick={()=>setPhoto(i)}><span aria-hidden="true"/></button>)}</div>}</div>
         <section className="lx-detail-copy"><div className="lx-detail-title-row"><h1>{product.name}</h1><div className="lx-detail-title-tools"><Badge product={product}/>
-          <div className="lx-detail-actions"><button disabled={checking||pending||(!!uid&&!ready)} aria-pressed={saved} aria-label={saved?"Unsave product":"Save product"} title={saved?"Unsave product":"Save product"} onClick={toggle}><Icon name="heart" filled={saved}/></button><button aria-label="Share product" title="Share product" onClick={share}><Icon name="external"/></button></div></div></div>
+          {detailActions}</div></div>
           <Toast message={notice} kind={notice==="Product link copied."?"success":"error"} onDismiss={()=>setNotice("")}/>
           <h2>Available sizes</h2>
           {normalizeSizes(product.sizes).length ? <div className="lx-size-list">{normalizeSizes(product.sizes).map(size=><span key={size}>{size}</span>)}</div> : <p>Contact LIXOR for size availability.</p>}
