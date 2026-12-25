@@ -66,9 +66,11 @@ const ADMIN_UIDS = [
   "UpN5pHZyzXbQgOZkDi4L8qH7eqZ2",
 ];
 
-export const isAdmin = (user) => {
+export const isAdminIdentity = (user) => {
   return Boolean(user && ADMIN_UIDS.includes(user.uid));
 };
+
+export const isAdmin = user => isAdminIdentity(user) && user.emailVerified === true;
 
 // ================= CUSTOMER SIGN UP =================
 
@@ -83,7 +85,7 @@ export const registerUser = async (name, email, password) => {
     displayName: name.trim(),
   });
 
-  await sendEmailVerification(result.user);
+  try { await sendEmailVerification(result.user); } catch (error) { console.warn("Verification email could not be sent", error.code); }
 
   return result.user;
 };

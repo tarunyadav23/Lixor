@@ -169,7 +169,7 @@
 .lx-picker {font-family:inherit;background:#fffcf8}
 
 /* Unified theme and responsive brand / banner correction */
-.lx-shop,.lx-shop > header,.lx-auth {background:var(--lx-page-bg,#E8E6E1);font-family:var(--lx-font,Outfit,system-ui,sans-serif)}
+.lx-shop,.lx-shop > header,.lx-auth {background:var(--lx-page-bg,#E8E6E1);font-family:var(--lx-font,Arial,Helvetica,sans-serif)}
 .lx-shop .lx-head {flex-wrap:nowrap}
 .lx-shop .lx-head nav {flex:0 0 auto}
 .lx-shop .lx-logo {flex:1 1 0;min-width:0;display:flex;align-items:baseline;justify-content:space-between;gap:clamp(8px,2vw,36px);font-style:normal;container-type:inline-size;letter-spacing:0}
@@ -177,7 +177,7 @@
 .lx-shop .lx-logo .lx-brandline {font:600 clamp(12px,4.5cqw,34px)/1 var(--lx-font);letter-spacing:.08em;color:#555;margin:0;white-space:nowrap}
 .lx-shop h1,.lx-feature-copy h2 {font-weight:700}
 .lx-label h2 {font-weight:500}
-.lx-foot-row strong,.lx-foot-row small,.lx-picker,.lx-auth .lx-brand {font-family:var(--lx-font,Outfit,system-ui,sans-serif)}
+.lx-foot-row strong,.lx-foot-row small,.lx-picker,.lx-auth .lx-brand {font-family:var(--lx-font,Arial,Helvetica,sans-serif)}
 .lx-shop .lx-feature-art {position:relative;display:block;min-width:0;min-height:0;width:100%;padding:0;align-self:center}
 .lx-shop .lx-poster-frame {display:block;box-sizing:border-box;width:100%;height:clamp(280px,32vw,460px);margin:0;padding:18px;min-width:0;min-height:0}
 .lx-shop .lx-poster {display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;object-position:center;margin:0;mask-image:none;-webkit-mask-image:none;filter:none;animation:none}
@@ -216,3 +216,24 @@
 @media (any-hover:hover) and (any-pointer:fine) and (max-width:1100px) {
   .lx-shop .lx-banner-arrow {top:auto;bottom:8px;transform:none}
 }
+
+.lx-shop .lx-logo .lx-wordmark.lx-brand-mark {font-family:Arial,Helvetica,sans-serif;font-weight:700;font-style:normal;letter-spacing:0}
+.lx-shop .lx-open {cursor:pointer}
+.lx-detail-header {display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:80px}
+.lx-detail-header .lx-brand-mark {font-size:clamp(30px,5vw,48px)}
+.lx-shop .lx-detail-back {display:inline-block;margin-bottom:22px;font-weight:600}
+.lx-detail-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,64px);align-items:start}
+.lx-shop .lx-detail-image {display:block;width:100%;background:#fffcf8;border-radius:14px;overflow:hidden;cursor:zoom-in}
+.lx-detail-image img {display:block;width:100%;max-height:72vh;object-fit:contain}
+.lx-detail-copy {background:#fffcf8;border:1px solid #ded8cf;border-radius:14px;padding:clamp(18px,3vw,36px);min-width:0;overflow-wrap:anywhere}
+.lx-detail-copy h1 {font-size:clamp(28px,4vw,46px);margin-bottom:20px}
+.lx-detail-copy h2 {font-size:20px;margin-top:28px}
+.lx-detail-description {white-space:pre-wrap;line-height:1.7}
+.lx-detail-actions {display:flex;flex-wrap:wrap;gap:10px}
+.lx-shop .lx-detail-actions button {border:1px solid #bcb7ae;border-radius:9px;padding:12px 16px;font-weight:600}
+.lx-detail-actions button[aria-pressed=true] {color:var(--red)}
+.lx-detail-actions button:disabled {opacity:.5;cursor:default}
+.lx-detail-note {border-top:1px solid #ded8cf;padding-top:18px;color:#625e58;font-size:14px}
+@media(max-width:700px){.lx-detail-grid{grid-template-columns:minmax(0,1fr)}.lx-detail-header{min-height:65px}.lx-detail-image img{max-height:60vh}}
+
+.lx-size-list{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 24px}.lx-size-list span{display:grid;place-items:center;min-width:44px;min-height:44px;padding:8px;border:1px solid #888;border-radius:8px;font-weight:600}

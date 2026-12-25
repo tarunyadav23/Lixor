@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap');
 .da,.da *{box-sizing:border-box}
 .da{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh;background:#f6f6f7;color:#17171b;font:15px/1.4 "Segoe UI",Arial,sans-serif}
 .da aside{background:#141417;color:white;padding:32px 18px}
@@ -70,7 +69,7 @@
 @media(max-width:780px){.da .queueCard,.da .queueCard:has(.da-crop){grid-column:1/-1}}
 
 /* Shared website theme */
-:root { --lx-page-bg:#E8E6E1; --lx-font:Outfit,system-ui,sans-serif; }
+:root { --lx-page-bg:#E8E6E1; --lx-font:Arial,Helvetica,sans-serif; }
 html,body,#root {background:var(--lx-page-bg);font-family:var(--lx-font);}
 .da,.da main {background:var(--lx-page-bg);font-family:var(--lx-font)}
 .da h1,.da small,.da button,.da input,.da select {font-family:var(--lx-font)}
@@ -86,3 +85,13 @@ html,body,#root {background:var(--lx-page-bg);font-family:var(--lx-font);}
 .da aside .da-view-collection:hover{background:#fff;transform:translateY(-1px)}
 .da-view-collection span{font-size:20px;line-height:1}
 @media(max-width:780px){.da aside .da-view-collection{margin:12px 6px 0;min-height:44px}.da aside nav{margin-top:10px}}
+
+/* Brand trial and description editor */
+.lx-brand-mark,.da h1 .lx-brand-mark,.lx-auth .lx-brand .lx-brand-mark {font-family:Arial,Helvetica,sans-serif;font-weight:700;font-style:normal;letter-spacing:0;white-space:nowrap;color:inherit}
+.lx-brand-mark sup {font-size:.32em;vertical-align:super;line-height:0;letter-spacing:0}
+.da h1 {font-style:normal;letter-spacing:0}
+.da-description-field {display:grid;gap:5px;font-size:14px;font-weight:600;min-width:0}
+.da textarea {width:100%;min-width:0;resize:vertical;border:1px solid #dddde1;border-radius:9px;padding:10px;font:inherit;font-size:14px;background:white;color:#202026}
+.da-description-preview {margin:0;color:#625e58;font-size:13px;white-space:pre-line;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+
+.da-sizes{min-width:0;margin:0;padding:8px;border:1px solid #ccc;border-radius:9px}.da-sizes legend{font-weight:600;font-size:14px}.da-size-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(34px,1fr));gap:5px;margin-bottom:8px}.da .da-size-grid button{padding:8px 2px;min-height:40px}.da .da-size-grid button[aria-pressed=true]{background:#181818;color:white;border-color:#181818}.da-size-summary{font-size:13px;margin:0}.da-sizes .da-row button{flex:1}

@@ -1,6 +1,9 @@
+import Toast from "../Toast";
+import Icon from "../Icon";
 import React, { useState } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { isAdminIdentity } from "../firebase";
 import { updateProfile } from "firebase/auth";
 import "./account.css";
 
@@ -112,6 +115,10 @@ function AccountForm({ mode }) {
       } else if (action === "resend") {
         await resendVerificationEmail();
         setMessage("Verification email sent. Check your inbox and spam folder.");
+      } else if (action === "refresh") {
+        await currentUser.reload();
+        await currentUser.getIdToken(true);
+        window.location.replace("/account");
       } else if (action === "logout") {
         await logoutUser();
         setSignedOut(true);
@@ -135,16 +142,16 @@ function AccountForm({ mode }) {
   return (
     <main className={`lx-auth${account ? " lx-account-page" : ""}`}>
       <Link className="lx-back-top" to={!currentUser && (signup || reset) ? "/login" : "/"} aria-label={!currentUser && (signup || reset) ? "Back to sign in" : "Back to catalogue"}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7" /></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7" /></svg>
       </Link>
       <div className="lx-layout">
         
-        <Link className="lx-brand" to="/">LIXOR</Link>
-        {account && isAdmin && <Link className="lx-admin-entry" to="/admin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg> Admin Dashboard <span aria-hidden="true">→</span></Link>}
+        <Link className="lx-brand" to="/"><span className="lx-brand-mark">LIXOR</span></Link>
+        {account && isAdmin && <Link className="lx-admin-entry" to="/admin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg> Admin Dashboard <span aria-hidden="true"><Icon name="right"/></span></Link>}
         <section className="lx-panel" aria-labelledby="lx-title">
           <h1 id="lx-title">{title}</h1>
           {error && <p className="lx-error" role="alert">{error}</p>}
-          {message && <p className="lx-note" role="status">{message}</p>}
+          <Toast message={message} onDismiss={()=>setMessage("")}/>
           {needsName && (busy === "" || busy === "name") ? (
             <form className="lx-name-edit" onSubmit={saveName}>
               <p>Please enter your name to complete your profile.</p>
@@ -153,35 +160,35 @@ function AccountForm({ mode }) {
             </form>
           ) : account ? (
             <>
-              {location.state?.denied && <p className="lx-error" role="alert">This account does not have administrator access.</p>}
+              {location.state?.denied && <p className="lx-error" role="alert">{isAdminIdentity(currentUser)?"Verify your email and refresh your session to access the administrator dashboard.":"This account does not have administrator access."}</p>}
               <div className="lx-account-grid">
                 <aside className="lx-account-profile">
                   {currentUser.photoURL ? <img className="lx-account-avatar" src={currentUser.photoURL} alt="" referrerPolicy="no-referrer" /> : <div className="lx-account-avatar lx-account-initial" aria-hidden="true">{(accountName || "User").charAt(0).toUpperCase()}</div>}
                   <h2>{accountName || "Name not set"}</h2>
-                  <span className="lx-account-role">{isAdmin ? "Administrator" : "Customer"}</span>
+                  {isAdminIdentity(currentUser)&&<span className="lx-account-role">Administrator</span>}
                   <button type="button" className="lx-text lx-center" disabled={disabled} onClick={() => run("logout")}>
                     {busy === "logout" ? "Signing out…" : "Sign out"}
                   </button>
                 </aside>
                 <div className="lx-account-info">
-                  <h2>Account information</h2>
+                  <h2>Personal information</h2>
                   <dl className="lx-account-fields">
                     <div><dt>Full name</dt><dd>{editingName ? (
                       <form className="lx-inline-name" onSubmit={saveName}>
                         <input aria-label="Full name" autoComplete="name" autoFocus required maxLength={100} value={nameDraft} disabled={disabled} onChange={e=>setNameDraft(e.target.value)} onKeyDown={e=>{if(e.key==="Escape"&&!disabled){setEditingName(false);setError("");}}} />
-                        <button type="submit" aria-label="Save name" title="Save name" disabled={disabled || !nameDraft.trim()}>✓</button>
-                        <button type="button" aria-label="Cancel editing" title="Cancel editing" disabled={disabled} onClick={()=>{setEditingName(false);setError("");}}>✕</button>
+                        <button type="submit" aria-label="Save name" title="Save name" disabled={disabled || !nameDraft.trim()}><Icon name="check"/></button>
+                        <button type="button" aria-label="Cancel editing" title="Cancel editing" disabled={disabled} onClick={()=>{setEditingName(false);setError("");}}><Icon name="close"/></button>
                       </form>
-                    ) : <>{accountName || "Name not set"}<button type="button" className="lx-text lx-name-button" disabled={disabled} onClick={()=>{setNameDraft(accountName);setEditingName(true);setError("");}}>✎ Edit name</button></>}</dd></div>
-                    <div><dt>Email address</dt><dd>{currentUser.email}</dd></div>
-                    <div><dt>Email verification</dt><dd>{currentUser.emailVerified ? "Verified" : "Not verified"}</dd></div>
-                  </dl>
+                    ) : <>{accountName || "Name not set"}<button type="button" className="lx-text lx-name-button" disabled={disabled} onClick={()=>{setNameDraft(accountName);setEditingName(true);setError("");}}><Icon name="edit"/> Edit name</button></>}</dd></div>
+                    <div><dt>Email address</dt><dd>{currentUser.email}</dd></div>{currentUser.metadata.creationTime&&<div><dt>Member since</dt><dd>{new Date(currentUser.metadata.creationTime).toLocaleDateString()}</dd></div>}
+                    </dl>
+                </div><div className="lx-account-info lx-security-card"><h2>Account security</h2><dl className="lx-account-fields"><div><dt>Email verification</dt><dd>{currentUser.emailVerified ? <><Icon name="check"/> Verified</> : "Not verified"}</dd></div></dl>
                   {!currentUser.emailVerified && (
                     <div className="lx-verify">
-                      <p>{location.state?.registered ? "Check your inbox for a verification link." : "Your email is unverified."} Reload this page after verifying.</p>
+                      <p>{location.state?.registered ? "Check your inbox for a verification link." : "Your email is unverified."} {isAdminIdentity(currentUser)?" Verification is required for administrator access.":" Verification is optional."}</p>
                       <button type="button" className="lx-text" disabled={disabled} onClick={() => run("resend")}>
                         {busy === "resend" ? "Sending…" : "Resend verification email"}
-                      </button>
+                      </button><button type="button" className="lx-text" disabled={disabled} onClick={()=>run("refresh")}>I have verified my email</button>
                     </div>
                   )}
 

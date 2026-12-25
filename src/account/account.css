@@ -48,15 +48,15 @@
 .lx-auth .lx-secondary {margin-top:18px}
 .lx-auth .lx-text,.lx-auth .lx-switch,.lx-auth .lx-back {font-size:15px}
 
-.lx-auth,.lx-user-link,.lx-wait {background:var(--lx-page-bg,#E8E6E1);font-family:var(--lx-font,Outfit,system-ui,sans-serif)}
-.lx-auth .lx-brand,.lx-auth .lx-brand span,.lx-auth .lx-panel h1 {font-family:var(--lx-font,Outfit,system-ui,sans-serif)}
+.lx-auth,.lx-user-link,.lx-wait {background:var(--lx-page-bg,#E8E6E1);font-family:var(--lx-font,Arial,Helvetica,sans-serif)}
+.lx-auth .lx-brand,.lx-auth .lx-brand span,.lx-auth .lx-panel h1 {font-family:var(--lx-font,Arial,Helvetica,sans-serif)}
 .lx-auth .lx-brand {font-weight:800;font-style:normal}
 .lx-auth .lx-panel h1 {font-weight:700}
 .lx-auth .lx-back-top {display:inline-flex;align-items:center;padding:10px 15px;border:1px solid #bcb7ae;border-radius:9px;text-decoration:none;font-weight:600;margin-bottom:20px;background:#ffffff80}
 .lx-auth .lx-details strong {font-size:22px;overflow-wrap:anywhere}
 
 /* 27: responsive signed-in account layout; auth forms retain their width. */
-.lx-auth.lx-account-page {place-items:start center;padding:clamp(24px,4vw,60px) 16px;background:var(--lx-page-bg,#E8E6E1);font-family:var(--lx-font,Outfit,system-ui,sans-serif)}
+.lx-auth.lx-account-page {place-items:start center;padding:clamp(24px,4vw,60px) 16px;background:var(--lx-page-bg,#E8E6E1);font-family:var(--lx-font,Arial,Helvetica,sans-serif)}
 .lx-account-page .lx-layout {width:min(94%,1320px)}
 .lx-account-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:clamp(20px,4vw,60px)}
 .lx-account-profile {display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px 16px;background:#f2efe9;border-radius:12px;min-width:0;overflow-wrap:anywhere}
@@ -92,7 +92,7 @@
 @media(max-width:700px){.lx-auth .lx-admin-entry{width:100%}.lx-inline-name{gap:5px}.lx-inline-name button{flex-basis:40px}}
 
 /* 34–37: compact authentication layout and independent back navigation. */
-.lx-auth.lx-auth { position:relative; background:var(--lx-page-bg,#E8E6E1); font-family:var(--lx-font,Outfit,system-ui,sans-serif); }
+.lx-auth.lx-auth { position:relative; background:var(--lx-page-bg,#E8E6E1); font-family:var(--lx-font,Arial,Helvetica,sans-serif); }
 .lx-auth .lx-back-top { position:absolute; top:max(12px,env(safe-area-inset-top)); left:max(16px,env(safe-area-inset-left)); display:grid; place-items:center; width:44px; height:44px; padding:0; margin:0; border:0; border-radius:50%; background:#ffffff80; color:#222; z-index:2; transition:background .2s; }
 .lx-auth .lx-back-top:hover { background:#fff; }
 .lx-back-top svg { width:23px; height:23px; }
@@ -120,3 +120,5 @@
  .lx-auth:not(.lx-account-page) .lx-brand { margin-bottom:10px; }
  .lx-auth:not(.lx-account-page) .lx-panel { padding-block:16px; }
 }
+
+.lx-auth .lx-brand .lx-brand-mark {font:700 clamp(36px,7vw,48px)/1 Arial,Helvetica,sans-serif;letter-spacing:0;color:inherit}

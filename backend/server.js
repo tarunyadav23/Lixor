@@ -4,6 +4,7 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const { initializeApp, applicationDefault } = require("firebase-admin/app");
+const { getFirestore } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
 const cloudinary = require("cloudinary").v2;
 const { rateLimit } = require("express-rate-limit");
@@ -47,6 +48,7 @@ app.use(cors({
   origin: allowedOrigins,
 }));
 
+app.disable("x-powered-by");
 app.use(express.json({ limit: "10kb" }));
 
 // Rate limiting
@@ -75,7 +77,7 @@ async function verifyAdmin(req, res, next) {
     const decodedToken =
       await getAuth().verifyIdToken(token, true);
 
-    if (!ADMIN_UIDS.includes(decodedToken.uid)) {
+    if (decodedToken.email_verified !== true || !ADMIN_UIDS.includes(decodedToken.uid)) {
       return res.status(403).json({
         error: "Admin access required",
       });
@@ -120,6 +122,12 @@ app.post("/api/upload-signature", verifyAdmin, (req, res) => {
     cloudName: process.env.CLOUDINARY_CLOUD_NAME,
   });
 });
+
+
+// Read-only maintenance endpoints. Never delete assets based on a snapshot.
+async function catalogueSnapshot(){const db=getFirestore();const [products,settings]=await Promise.all([db.collection("products").get(),db.collection("settings").get()]);return {products:products.docs.map(d=>({id:d.id,data:d.data()})),settings:settings.docs.map(d=>({id:d.id,data:d.data()}))};}
+app.get("/api/catalogue-backup",verifyAdmin,async(req,res)=>{res.set("Cache-Control","no-store");try{res.json({version:1,exportedAt:new Date().toISOString(),...await catalogueSnapshot()});}catch(e){res.status(500).json({error:"Backup failed"});}});
+app.get("/api/cleanup-report",verifyAdmin,async(req,res)=>{res.set("Cache-Control","no-store");try{const snapshot=await catalogueSnapshot();const strings=JSON.stringify(snapshot);let cursor;const candidates=[];let scanned=0;do{const page=await cloudinary.api.resources({type:"upload",resource_type:"image",prefix:"lixor-products/",max_results:100,...(cursor?{next_cursor:cursor}:{})});for(const asset of page.resources){scanned++;if(!strings.includes(asset.public_id)&&!strings.includes(encodeURIComponent(asset.public_id))&&!strings.includes(asset.secure_url)&&Date.parse(asset.created_at)<Date.now()-30*86400000)candidates.push({public_id:asset.public_id,url:asset.secure_url,created_at:asset.created_at});}cursor=page.next_cursor;}while(cursor&&scanned<10000);res.json({scanned,complete:!cursor,candidates,warning:"Review only. Local drafts, external references and concurrent changes are not covered. No deletion performed."});}catch(e){res.status(500).json({error:"Report failed"});}});
 
 // Start server
 app.listen(PORT, () => {

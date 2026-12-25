@@ -11,26 +11,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: npm
-
       - name: Set npm version
         run: npm install -g npm@11.12.1
-
       - name: Verify versions
         run: |
           node -v
           npm -v
-
       - run: npm ci
-
-      - run: npm run build
+      - run: npm test
+      - run: npm run build:deploy
         env:
           REACT_APP_BACKEND_URL: ${{ vars.REACT_APP_BACKEND_URL }}
-
       - uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}

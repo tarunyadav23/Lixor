@@ -1,3 +1,4 @@
+import Icon from "../Icon";
 import React, { useEffect, useRef, useState } from "react";
 import { doc, onSnapshot, setDoc } from "firebase/firestore";
 import { db } from "../firebase";
@@ -20,28 +21,34 @@ export function BannerPicker({products}) {
   const [draft, edit] = useState(null);
   const [busy, setBusy] = useState(false);
   const [message, say] = useState("");
+  const drag=useRef(null);
+  const [previewIndex,setPreviewIndex]=useState(0);
   const selected = (draft ?? ids ?? []).filter(id => products.some(p => p.id === id));
-  function change(next) {edit(next);say("");}
+  const previewList=selected.length?selected.map(id=>products.find(p=>p.id===id)):products.slice(0,limit);
+  const preview=previewList[previewIndex%Math.max(1,previewList.length)];
+  function change(next) {edit(next);say("");setPreviewIndex(0);}
+  function move(from,to){if(from===to||from<0||to<0||to>=selected.length)return;const next=[...selected];next.splice(to,0,next.splice(from,1)[0]);change(next);}
   async function save() {
     setBusy(true);
     try {
       await setDoc(settings(), {productIds:selected});
       edit(null);
       say("Banner saved.");
-    } catch {say("Could not save. Check your admin UID and Firestore rules.");}
+    } catch {say("Could not save. Please try again or contact your website administrator.");}
     finally {setBusy(false);}
   }
   return <section className="lx-picker">
     <h2>Homepage banner</h2>
-    {error ? <p role="alert">Cannot read settings/homepage. Check the included Firestore rule and refresh.</p> :
+    {error ? <p role="alert">Could not load the banner. Please refresh and try again.</p> :
       !ids ? <p>Loading banner…</p> : <>
       <p>{selected.length ? "Products rotate in the order below." : "Automatic mode uses the five newest designs."}</p>
+      {preview&&<div className="da-banner-preview"><div className="da-banner-art"><img className="da-banner-blur" src={preview.image} alt=""/><img className="da-banner-photo" src={preview.image} alt={preview.name}/></div><strong>{preview.name}</strong><div className="da-row"><button onClick={()=>setPreviewIndex(i=>(i+previewList.length-1)%previewList.length)}><Icon name="back"/> Previous</button><span>{previewIndex%previewList.length+1} / {previewList.length}</span><button onClick={()=>setPreviewIndex(i=>(i+1)%previewList.length)}>Next <Icon name="right"/></button></div><small>Preview before saving</small></div>}
       <fieldset disabled={busy}>
         {selected.map((id,i)=>{
           const item = products.find(p=>p.id===id);
-          return <div className="lx-choice" key={id}>
+          return <div className="lx-choice" key={id} draggable={!busy} onDragStart={e=>{drag.current=i;e.dataTransfer.setData("text/plain",id);}} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();if(!busy&&drag.current!==null)move(drag.current,i);drag.current=null;}} onDragEnd={()=>{drag.current=null;}}>
             <img src={item.image} alt=""/><strong>{i+1}. {item.name}</strong>
-            {i>0 && <button onClick={()=>{const next=[...selected];next.splice(i,1);next.splice(i-1,0,id);change(next);}}>Move up</button>}
+            <button disabled={i===0} onClick={()=>move(i,i-1)}><Icon name="up"/> Move up</button><button disabled={i===selected.length-1} onClick={()=>move(i,i+1)}><Icon name="down"/> Move down</button>
             <button onClick={()=>change(selected.filter(v=>v!==id))}>Remove</button>
           </div>;
         })}
@@ -53,7 +60,7 @@ export function BannerPicker({products}) {
         <button onClick={()=>change([])}>Use newest designs</button>
         <button className="lx-commit" onClick={save}>{busy?"Saving…":"Save banner"}</button>
       </fieldset>
-      <div role="status">{message}</div>
+      {message&&<div role="status">{message}</div>}
     </>}
   </section>;
 }
@@ -109,7 +116,7 @@ export function Banner({products, viewing, open}) {
       <div className="lx-feature-copy">
         <span>{picks.length?"Featured design":"Latest designs"}</span>
         <h2 key={item.id}>{item.name}</h2>
-        <button onClick={preview}>View design ↗</button>
+        <button onClick={preview}>View design <Icon name="external"/></button>
       </div>
       <button className="lx-feature-art" aria-label={"Preview "+item.name} onClick={preview}>
         <img key={item.id} className="lx-wash" src={item.image} alt=""/>
@@ -117,10 +124,10 @@ export function Banner({products, viewing, open}) {
       </button>
       {count>1 && <>
         <button type="button" className="lx-banner-arrow lx-banner-prev" aria-label="Previous banner" onClick={()=>move(-1)}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
         </button>
         <button type="button" className="lx-banner-arrow lx-banner-next" aria-label="Next banner" onClick={()=>move(1)}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
         </button>
       </>}
     </section>
