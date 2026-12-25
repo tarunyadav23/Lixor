@@ -1,3 +1,4 @@
+
 require("dotenv").config();
 
 const express = require("express");
@@ -38,6 +39,8 @@ const allowedOrigins = [
   "http://localhost:3000",
   "https://lixor-9fdbc.web.app",
   "https://lixor-9fdbc.firebaseapp.com",
+  "https://lixorhawai.com",
+  "https://www.lixorhawai.com",
 ];
 
 app.use(cors({
