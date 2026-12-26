@@ -5,7 +5,7 @@ import { Banner } from "./Banner";
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useParams, useNavigationType, useLocation } from "react-router-dom";
-import { collection, deleteDoc, doc, getDoc, getDocs, query, orderBy, limit, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
+import { collection, deleteDoc, doc, getDoc, getDocs, query, where, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
 import { useAuth } from "../context/AuthContext";
 import { db } from "../firebase";
 import "./catalogue.css";
@@ -238,7 +238,7 @@ function ProductDetails({productId,currentUser,checking}) {
     return ()=>{active=false;image.onload=null;};
   },[primaryPhoto]);
   const [related,setRelated]=useState([]);
-  useEffect(()=>{let active=true;getDocs(query(collection(db,"products"),orderBy("createdAt","desc"),limit(5))).then(s=>{if(active)setRelated(s.docs.filter(d=>d.id!==productId).slice(0,4).map(d=>({...d.data(),id:d.id})));}).catch(()=>{});return()=>{active=false;};},[productId]);
+  useEffect(()=>{let active=true;getDocs(query(collection(db,"products"),where("published","==",true))).then(s=>{if(active)setRelated(s.docs.filter(d=>d.id!==productId).sort((a,b)=>(b.data().createdAt?.toMillis?.()||0)-(a.data().createdAt?.toMillis?.()||0)).slice(0,4).map(d=>({...d.data(),id:d.id})));}).catch(()=>{});return()=>{active=false;};},[productId]);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
   const [saved,setSaved]=useState(false);
@@ -249,7 +249,7 @@ function ProductDetails({productId,currentUser,checking}) {
   useEffect(()=>{
     let active=true;
     window.scrollTo(0,0);
-    getDoc(doc(db,"products",productId)).then(s=>{if(active){if(s.exists())setProduct({...s.data(),id:s.id});else setError("This product is no longer available.");}}).catch(()=>{if(active)setError("Could not load this product. Please try again.");}).finally(()=>{if(active)setLoading(false);});
+    getDoc(doc(db,"products",productId)).then(s=>{if(active){if(s.exists()&&s.data().published===true)setProduct({...s.data(),id:s.id});else setError("This product is no longer available.");}}).catch(e=>{if(active)setError(e.code==="permission-denied"?"This product is no longer available.":"Could not load this product. Please try again.");}).finally(()=>{if(active)setLoading(false);});
     return ()=>{active=false;};
   },[productId]);
   useEffect(()=>{

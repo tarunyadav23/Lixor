@@ -24,6 +24,7 @@ import {
   updateDoc,
   query,
   orderBy,
+  where,
 } from "firebase/firestore";
 
 // CONFIG
@@ -73,20 +74,20 @@ export default function AppWrapper() {
 
 function AnimatedRoutes({children}){const location=useLocation();return <div className="lx-route" key={location.pathname}><Routes location={location}>{children}</Routes></div>;}
 function InfoPage({missing=false}){return <main className="lx-wrap lx-info-page"><Link className="lx-info-back" to="/">← Collection</Link><section className="lx-info-card"><h1>{missing?"Page not found":"About LIXOR"}</h1><p>{missing?"This page may have moved or is no longer available.":"Explore LIXOR footwear designs, available sizes and product information in our collection. Product enquiries and orders are handled directly by LIXOR."}</p></section></main>;}
-async function fetchProducts() {
-  const q = query(collection(db, "products"), orderBy("createdAt", "desc"));
+async function fetchProducts(admin) {
+  const q = admin ? query(collection(db, "products"), orderBy("createdAt", "desc")) : query(collection(db, "products"), where("published", "==", true));
   const snapshot = await getDocs(q);
-  return snapshot.docs.map((entry) => ({ ...entry.data(), id: entry.id }));
+  return snapshot.docs.map((entry) => ({ ...entry.data(), id: entry.id })).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
 }
 
-function useProducts() {
+function useProducts(admin=false) {
   const [products, setProducts] = useState([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
-    fetchProducts()
+    fetchProducts(admin)
       .then((list) => {
         if (active) setProducts(list);
       })
@@ -97,7 +98,7 @@ function useProducts() {
         if (active) setLoading(false);
       });
     return () => { active = false; };
-  }, []);
+  }, [admin]);
 
   return { products, setProducts, error, loading };
 }
@@ -165,7 +166,7 @@ async function uploadImage(file,currentUser){
 
 function Admin({preview,setPreview}){
   const [sizes,setSizes]=useState([]);
-  const {products,setProducts,loading,error}=useProducts();
+  const {products,setProducts,loading,error}=useProducts(true);
   const {currentUser}=useAuth();
   const [tab,show]=useState("Products");
   const [search,find]=useState("");
@@ -179,6 +180,21 @@ function Admin({preview,setPreview}){
   function navigateTab(t){show(t);tell("");}
   useEffect(()=>{if(!items.length)return;const warn=e=>{e.preventDefault();e.returnValue="";};window.addEventListener("beforeunload",warn);return ()=>window.removeEventListener("beforeunload",warn);},[items.length]);
   const [selected,pick]=useState([]);
+  const [visibility,setVisibility]=useState("all");
+  const [view,setView]=useState(()=>{try{return localStorage.getItem("lx-admin-view")==="list"?"list":"grid";}catch{return "grid";}});
+  function changeView(v){setView(v);try{localStorage.setItem("lx-admin-view",v);}catch{}}
+  const [actionMenu,setActionMenu]=useState(null);
+  useEffect(()=>{
+    if(!actionMenu)return;
+    const outside=e=>{if(!e.target.closest?.('.da-mobile-actions'))setActionMenu(null);};
+    const escape=e=>{if(e.key==='Escape')setActionMenu(null);};
+    document.addEventListener('pointerdown',outside);
+    document.addEventListener('keydown',escape);
+    return ()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape);};
+  },[actionMenu]);
+  const legacy=products.filter(p=>typeof p.published!=="boolean");
+  async function initializeVisibility(){lock(true);try{for(const p of legacy){await updateDoc(doc(db,"products",p.id),{published:true});setProducts(old=>old.map(x=>x.id===p.id?{...x,published:true}:x));}setMessageKind("success");tell("Existing products marked published.");}catch(e){setMessageKind("error");tell(e.message);}finally{lock(false);}}
+  async function changeVisibility(p){if(busy||legacy.length)return;lock(true);try{const published=p.published===false;await updateDoc(doc(db,"products",p.id),{published,updatedAt:new Date(),updatedBy:currentUser.uid});setProducts(old=>old.map(x=>x.id===p.id?{...x,published}:x));pick(old=>old.filter(id=>id!==p.id));}catch(e){setMessageKind("error");tell(e.message);}finally{lock(false);}}
   const [busy,lock]=useState(false);
   const [message,tell]=useState("");
   const [messageKind,setMessageKind]=useState("success");
@@ -194,7 +210,7 @@ function Admin({preview,setPreview}){
 
   const [deleteIds,setDeleteIds]=useState([]);
 
-  const visible=products.filter(p=>(p.name||"").toLowerCase().includes(search.toLowerCase().trim()) && matchesSizes(p,sizes));
+  const visible=products.filter(p=>(visibility==="all"||(visibility==="hidden"?p.published===false:p.published!==false)) && (p.name||"").toLowerCase().includes(search.toLowerCase().trim()) && matchesSizes(p,sizes));
   if(sort==="Oldest")visible.reverse();
   if(sort==="Name")visible.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
   function choose(files){
@@ -218,7 +234,7 @@ function Admin({preview,setPreview}){
         }
         const extraPhotos=await extraUrls(item.extraPhotos,currentUser);
         queue(old=>old.map(x=>x.id===item.id?{...x,extraPhotos}:x));
-        const product={extraPhotos,badge:item.badge||"",name:item.name.trim(),description:(item.description || "").trim(),sizes:normalizeSizes(item.sizes),image,createdAt:new Date(),updatedAt:new Date(),updatedBy:currentUser.uid};
+        const product={published:true,extraPhotos,badge:item.badge||"",name:item.name.trim(),description:(item.description || "").trim(),sizes:normalizeSizes(item.sizes),image,createdAt:new Date(),updatedAt:new Date(),updatedBy:currentUser.uid};
         const ref=doc(db,"products",item.productId);
         await setDoc(ref,product);
         setProducts(old=>[{...product,id:ref.id},...old.filter(p=>p.id!==ref.id)]);
@@ -263,7 +279,7 @@ function Admin({preview,setPreview}){
 
     </aside>
     <main>
-      <div className="da-row"><h2>{tab==="Upload"?"Add a new product":tab}</h2><details className="da-theme"><summary aria-label="Preview website theme" title="Preview website theme"><Icon name="theme"/></summary><div><strong>Private theme preview</strong><select aria-label="Website theme" value={preview} onChange={e=>setPreview(e.target.value)}><option value="original">Original</option><option value="mono">Premium Monochrome</option><option value="gold">Luxury Charcoal &amp; Gold</option><option value="turquoise">Turquoise &amp; Limestone</option></select><small>Only your current session changes.</small></div></details>
+      <div className={"da-row"+(tab==="Products"?" da-products-heading":"")}><h2>{tab==="Upload"?"Add a new product":tab}</h2>{tab==="Products"&&<div className="da-product-counts" aria-label="Catalogue product counts" aria-live="polite">{[["Total",products.length],["Published",products.filter(p=>p.published!==false).length],["Hidden",products.filter(p=>p.published===false).length]].map(([label,count])=><div key={label}><strong>{loading||error?"—":count}</strong><span>{label}</span></div>)}</div>}<details className="da-theme"><summary aria-label="Preview website theme" title="Preview website theme"><Icon name="theme"/></summary><div><strong>Private theme preview</strong><select aria-label="Website theme" value={preview} onChange={e=>setPreview(e.target.value)}><option value="original">Original</option><option value="mono">Premium Monochrome</option><option value="gold">Luxury Charcoal &amp; Gold</option><option value="turquoise">Turquoise &amp; Limestone</option></select><small>Only your current session changes.</small></div></details>
         {tab==="Products" && <button className="primary" disabled={busy||!draftReady} onClick={()=>{tell("");show("Upload");}}><Icon name="plus"/> Add Photos</button>}
         {tab==="Products"&&<Link className="da-profile-link da-desktop-profile" to="/account" aria-label="My account" title="My account"><span>{(currentUser.displayName||currentUser.email||"A").charAt(0).toUpperCase()}</span>{currentUser.photoURL&&<img src={currentUser.photoURL} alt="" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.style.display="none";}}/>}</Link>}
       </div>
@@ -271,16 +287,27 @@ function Admin({preview,setPreview}){
       {error && <p role="alert">{error}</p>}
       <Toast message={message} kind={messageKind} onDismiss={()=>tell("")}/>
       <section hidden={tab!=="Products"}>
-        <ProductToolbar search={search} onSearch={v=>{find(v);pick([]);}} sizes={sizes} onSizes={v=>{setSizes(v);pick([]);}} count={visible.length} sort={sort} onSort={order} byName/>
-        {!!selected.length && <button className="danger" disabled={busy} onClick={()=>setDeleteIds([...selected])}>Delete selected ({selected.length})</button>}
+        <ProductToolbar search={search} onSearch={v=>{find(v);pick([]);}} sizes={sizes} onSizes={v=>{setSizes(v);pick([]);}} count={visible.length} sort={sort} onSort={order} byName visibility={visibility} onVisibility={v=>{setVisibility(v);pick([]);}} view={view} onView={changeView}/>
+        {legacy.length>0&&<div className="da-bulk-row"><button disabled={busy} onClick={initializeVisibility}>Initialize visibility for {legacy.length} existing products</button></div>}
+
+        {selected.length>=2 && <div className="da-bulk-row"><button className="danger" disabled={busy} onClick={()=>setDeleteIds([...selected])}>Delete selected ({selected.length})</button></div>}
         {!loading&&!error&&!visible.length&&<p>No matching products.</p>}
-        <div className="da-grid">{visible.map(p=>{
+        <div className={"da-grid"+(view==="list"?" da-list-view":"")}>{visible.map(p=>{
           return <article key={p.id} className={selected.includes(p.id)?"da-selected":""}>
             <button type="button" className="da-image-select" aria-label={"Select "+p.name} aria-pressed={selected.includes(p.id)} disabled={busy} onClick={()=>toggleSelection(p.id)}><img src={p.image} loading="lazy" decoding="async" alt={p.name}/></button>
             <input type="checkbox" aria-label={"Select "+p.name} checked={selected.includes(p.id)} disabled={busy} onChange={()=>toggleSelection(p.id)}/>
-            <><p className="da-product-name">{p.name}</p><p className="da-size-summary">Sizes: {normalizeSizes(p.sizes).join(", ")||"Not specified"}</p><p className="da-description-preview">{p.description || "No description yet"}</p><div className="da-row da-actions">
-              <button aria-label={"Edit "+p.name} title="Edit" disabled={busy} onClick={()=>setDraft({id:p.id,image:p.image,badge:p.badge||"",extraPhotos:p.extraPhotos||[],name:p.name,description:p.description||"",sizes:normalizeSizes(p.sizes)})}><Icon name="edit"/></button>
-              <button className="danger" aria-label={"Delete "+p.name} title="Delete" disabled={busy} onClick={()=>setDeleteIds([p.id])}><Icon name="trash"/></button>
+            <><p className="da-product-name">{p.name}</p><p className="da-visibility-status">{p.published===false?"Hidden":"Published"}</p><p className="da-size-summary">Sizes: {normalizeSizes(p.sizes).join(", ")||"Not specified"}</p><p className="da-description-preview">{p.description || "No description yet"}</p><div className="da-row da-actions">
+              <button aria-label={"Edit "+p.name} title="Edit" disabled={busy} onClick={()=>setDraft({id:p.id,image:p.image,badge:p.badge||"",extraPhotos:p.extraPhotos||[],name:p.name,description:p.description||"",sizes:normalizeSizes(p.sizes)})}><Icon name="edit"/><span className="da-action-label">Edit</span></button>
+              <button aria-label={(p.published===false?"Publish ":"Hide ")+p.name} title={p.published===false?"Unhide":"Hide"} disabled={busy||legacy.length>0} onClick={()=>changeVisibility(p)}><Icon name={p.published===false?"eye":"eye-off"}/><span className="da-action-label">{p.published===false?"Unhide":"Hide"}</span></button>
+              <button className="danger" aria-label={"Delete "+p.name} title="Delete" disabled={busy} onClick={()=>setDeleteIds([p.id])}><Icon name="trash"/><span className="da-action-label">Delete</span></button>
+            </div>
+            <div className="da-mobile-actions">
+              <button type="button" className="da-more" aria-label={"Actions for "+p.name} aria-expanded={actionMenu===p.id} disabled={busy} onClick={()=>setActionMenu(old=>old===p.id?null:p.id)}><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button>
+              {actionMenu===p.id&&<div className="da-mobile-action-pop" role="group" aria-label={"Actions for "+p.name}>
+              <button aria-label={"Edit "+p.name} title="Edit" disabled={busy} onClick={()=>{setActionMenu(null);setDraft({id:p.id,image:p.image,badge:p.badge||"",extraPhotos:p.extraPhotos||[],name:p.name,description:p.description||"",sizes:normalizeSizes(p.sizes)});}}><Icon name="edit"/><span className="da-action-label">Edit</span></button>
+              <button aria-label={(p.published===false?"Publish ":"Hide ")+p.name} title={p.published===false?"Unhide":"Hide"} disabled={busy||legacy.length>0} onClick={()=>{setActionMenu(null);changeVisibility(p);}}><Icon name={p.published===false?"eye":"eye-off"}/><span className="da-action-label">{p.published===false?"Unhide":"Hide"}</span></button>
+              <button className="danger" aria-label={"Delete "+p.name} title="Delete" disabled={busy} onClick={()=>{setActionMenu(null);setDeleteIds([p.id]);}}><Icon name="trash"/><span className="da-action-label">Delete</span></button>
+              </div>}
             </div></>
           </article>;
         })}</div>
@@ -297,7 +324,7 @@ function Admin({preview,setPreview}){
         <button disabled={busy||!items.length} onClick={()=>setPreviewing(v=>!v)}>{previewing?"Close preview":"Preview before publishing"}</button>{previewing&&<div className="lx-draft-preview">{items.map(i=><DraftPreview key={i.id} item={i}/>)}</div>}<button className="primary" disabled={busy||loading||!!error||!items.length||items.some(i=>i.editing||!i.name.trim())} onClick={upload}>{busy?"Publishing…":items.length>1?`Publish Products (${items.length})`:"Publish Product"}</button><p className="da-publish-note">Publishing makes the product visible to customers.</p>
       </section>
       {tab==="Maintenance Tools"&&<CatalogueTools user={currentUser} backend={BACKEND_URL}/>}
-      <section hidden={tab!=="Banner"}>{!loading&&!error&&<BannerPicker products={products}/>}</section>
+      <section hidden={tab!=="Banner"}>{!loading&&!error&&<BannerPicker products={products.filter(p=>p.published!==false)}/>}</section>
 
 
     </main>
