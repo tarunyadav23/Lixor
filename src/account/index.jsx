@@ -1,3 +1,4 @@
+import { privacyVisible } from "../PrivacyPolicy";
 import ConfirmDialog from "../ConfirmDialog";
 import Toast from "../Toast";
 import Icon from "../Icon";
@@ -214,6 +215,7 @@ function AccountForm({ mode }) {
                   <div className="lx-divider">or</div>
                 </>
               )}
+              {!reset && privacyVisible && <p className="lx-privacy-notice">Learn how we handle your information in our <Link to="/privacy-policy" target="_blank" rel="noopener noreferrer">Privacy Policy</Link>.</p>}
               <form onSubmit={e => { e.preventDefault(); run(mode); }}>
                 {signup && <label>Full name
                   <input autoComplete="name" required maxLength={100} value={fullName} onChange={e => setFullName(e.target.value)} />

@@ -1,6 +1,9 @@
+import Customers from "./Customers";
 import ConfirmDialog from "./ConfirmDialog";
 import CatalogueTools from "./CatalogueTools";
 import PageMetadata from "./PageMetadata";
+import TermsAndConditions from "./TermsAndConditions";
+import PrivacyPolicy, { privacyVisible } from "./PrivacyPolicy";
 import Toast from "./Toast";
 import Icon from "./Icon";
 import SiteFooter from "./SiteFooter";
@@ -32,12 +35,8 @@ const BACKEND_URL = (process.env.REACT_APP_BACKEND_URL || "").trim().replace(/\/
 
 // Firebase checks the session before mounting the admin dashboard.
 export default function AppWrapper() {
-  const {isAdmin, currentUser} = useAuth();
-  const [preview,setPreview] = useState("original");
-  useEffect(()=>{setPreview("original");},[currentUser?.uid]);
-  useEffect(()=>{document.documentElement.dataset.lxTheme=isAdmin?preview:"original";return ()=>{delete document.documentElement.dataset.lxTheme;};},[isAdmin,preview]);
   useEffect(()=>{
-    const selector='.da-theme, .lx-size-filter, .lx-sort-menu';
+    const selector='.lx-size-filter, .lx-sort-menu';
     const close=(except)=>document.querySelectorAll(selector).forEach(d=>{if(d!==except)d.open=false;});
     const outside=e=>close(e.target.closest?.(selector));
     const escape=e=>{if(e.key==='Escape'){const d=document.querySelector(selector.split(', ').map(x=>x+'[open]').join(','));if(d){close();d.querySelector('summary')?.focus();}}};
@@ -60,11 +59,13 @@ export default function AppWrapper() {
           path="/admin"
           element={
             <RequireAdmin>
-              <Admin preview={preview} setPreview={setPreview} />
+              <Admin />
             </RequireAdmin>
           }
         />
-        <Route path="/about" element={<InfoPage />} /><Route path="*" element={<InfoPage missing />} />
+        <Route path="/about" element={<InfoPage />} />
+        <Route path="/terms-and-conditions" element={<TermsAndConditions />} />
+        {privacyVisible && <Route path="/privacy-policy" element={<PrivacyPolicy />} />}<Route path="*" element={<InfoPage missing />} />
       </AnimatedRoutes>
       <SiteFooter />
       </div>
@@ -73,7 +74,7 @@ export default function AppWrapper() {
 }
 
 function AnimatedRoutes({children}){const location=useLocation();return <div className="lx-route" key={location.pathname}><Routes location={location}>{children}</Routes></div>;}
-function InfoPage({missing=false}){return <main className="lx-wrap lx-info-page"><Link className="lx-info-back" to="/">← Collection</Link><section className="lx-info-card"><h1>{missing?"Page not found":"About LIXOR"}</h1><p>{missing?"This page may have moved or is no longer available.":"Explore LIXOR footwear designs, available sizes and product information in our collection. Product enquiries and orders are handled directly by LIXOR."}</p></section></main>;}
+function InfoPage({missing=false}){return <main className="lx-wrap lx-info-page"><Link className="lx-info-back" to="/">← Collection</Link><section className="lx-info-card"><h1>{missing?"Page not found":"About LIXOR"}</h1>{missing?<p>This page may have moved or is no longer available.</p>:<><p>LIXOR is a footwear brand marketed by Maa Vaishnavi Enterprises, based in Jalandhar, Punjab, with a presence across India.</p><p>Our online catalogue provides a convenient way to explore LIXOR footwear designs, view product details and discover available sizes.</p><p>Explore the LIXOR collection and find your fit.</p><p><strong>Marketed by</strong><br/>Maa Vaishnavi Enterprises<br/>152-A, Basti Guzan,<br/>Jalandhar City, Punjab – 144002, India.</p></>}</section></main>;}
 async function fetchProducts(admin) {
   const q = admin ? query(collection(db, "products"), orderBy("createdAt", "desc")) : query(collection(db, "products"), where("published", "==", true));
   const snapshot = await getDocs(q);
@@ -164,7 +165,7 @@ async function uploadImage(file,currentUser){
           return data.secure_url;
 }
 
-function Admin({preview,setPreview}){
+function Admin(){
   const [sizes,setSizes]=useState([]);
   const {products,setProducts,loading,error}=useProducts(true);
   const {currentUser}=useAuth();
@@ -274,12 +275,12 @@ function Admin({preview,setPreview}){
     <ConfirmDialog open={deleteIds.length>0} title={deleteIds.length>1?`Do you want to delete these ${deleteIds.length} products?`:"Do you want to delete this product?"} onCancel={()=>setDeleteIds([])} onConfirm={()=>{const ids=[...deleteIds];setDeleteIds([]);remove(ids);}}/>
     <aside><div className="da-heading"><h1><span className="lx-brand-mark">LIXOR</span> <small>Dashboard</small></h1><Link className="da-profile-link da-mobile-profile" to="/account" aria-label="My account" title="My account"><span>{(currentUser.displayName||currentUser.email||"A").charAt(0).toUpperCase()}</span>{currentUser.photoURL&&<img src={currentUser.photoURL} alt="" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.style.display="none";}}/>}</Link></div>
       <Link className="da-view-collection" to="/"><span aria-hidden="true"><Icon name="back"/></span> View Collection</Link>
-      <nav>{["Products","Banner","Maintenance Tools"].map(t=>
-        <button key={t} disabled={busy} aria-pressed={tab===t||(tab==="Upload"&&t==="Products")} onClick={()=>navigateTab(t)}><Icon name={t==="Products"?"grid":t==="Banner"?"image":"tools"}/> <span className="da-nav-full">{t}</span><span className="da-nav-short">{t==="Maintenance Tools"?"Maintenance":t}</span></button>)}</nav>
+      <nav>{["Products","Banner","Maintenance Tools","Customers"].map(t=>
+        <button key={t} className={t==="Customers"?"lx-customers-nav":undefined} disabled={busy} aria-pressed={tab===t||(tab==="Upload"&&t==="Products")} onClick={()=>navigateTab(t)}><Icon name={t==="Products"?"grid":t==="Banner"?"image":t==="Customers"?"user":"tools"}/> <span className="da-nav-full">{t}</span><span className="da-nav-short">{t==="Maintenance Tools"?"Maintenance":t}</span></button>)}</nav>
 
     </aside>
     <main>
-      <div className={"da-row"+(tab==="Products"?" da-products-heading":"")}><h2>{tab==="Upload"?"Add a new product":tab}</h2>{tab==="Products"&&<div className="da-product-counts" aria-label="Catalogue product counts" aria-live="polite">{[["Total",products.length],["Published",products.filter(p=>p.published!==false).length],["Hidden",products.filter(p=>p.published===false).length]].map(([label,count])=><div key={label}><strong>{loading||error?"—":count}</strong><span>{label}</span></div>)}</div>}<details className="da-theme"><summary aria-label="Preview website theme" title="Preview website theme"><Icon name="theme"/></summary><div><strong>Private theme preview</strong><select aria-label="Website theme" value={preview} onChange={e=>setPreview(e.target.value)}><option value="original">Original</option><option value="mono">Premium Monochrome</option><option value="gold">Luxury Charcoal &amp; Gold</option><option value="turquoise">Turquoise &amp; Limestone</option></select><small>Only your current session changes.</small></div></details>
+      <div className={"da-row"+(tab==="Products"?" da-products-heading":"")}><h2>{tab==="Upload"?"Add a new product":tab}</h2>{tab==="Products"&&<div className="da-product-counts" aria-label="Catalogue product counts" aria-live="polite">{[["Total",products.length],["Published",products.filter(p=>p.published!==false).length],["Hidden",products.filter(p=>p.published===false).length]].map(([label,count])=><div key={label}><strong>{loading||error?"—":count}</strong><span>{label}</span></div>)}</div>}
         {tab==="Products" && <button className="primary" disabled={busy||!draftReady} onClick={()=>{tell("");show("Upload");}}><Icon name="plus"/> Add Photos</button>}
         {tab==="Products"&&<Link className="da-profile-link da-desktop-profile" to="/account" aria-label="My account" title="My account"><span>{(currentUser.displayName||currentUser.email||"A").charAt(0).toUpperCase()}</span>{currentUser.photoURL&&<img src={currentUser.photoURL} alt="" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.style.display="none";}}/>}</Link>}
       </div>
@@ -323,6 +324,7 @@ function Admin({preview,setPreview}){
         {items.some(i=>i.editing)&&<p>Apply or cancel each crop before publishing.</p>}
         <button disabled={busy||!items.length} onClick={()=>setPreviewing(v=>!v)}>{previewing?"Close preview":"Preview before publishing"}</button>{previewing&&<div className="lx-draft-preview">{items.map(i=><DraftPreview key={i.id} item={i}/>)}</div>}<button className="primary" disabled={busy||loading||!!error||!items.length||items.some(i=>i.editing||!i.name.trim())} onClick={upload}>{busy?"Publishing…":items.length>1?`Publish Products (${items.length})`:"Publish Product"}</button><p className="da-publish-note">Publishing makes the product visible to customers.</p>
       </section>
+      {tab==="Customers"&&<Customers user={currentUser} backend={BACKEND_URL}/>}
       {tab==="Maintenance Tools"&&<CatalogueTools user={currentUser} backend={BACKEND_URL}/>}
       <section hidden={tab!=="Banner"}>{!loading&&!error&&<BannerPicker products={products.filter(p=>p.published!==false)}/>}</section>
 

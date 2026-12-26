@@ -77,7 +77,10 @@ async function verifyAdmin(req, res, next) {
     const decodedToken =
       await getAuth().verifyIdToken(token, true);
 
-    if (decodedToken.email_verified !== true || !ADMIN_UIDS.includes(decodedToken.uid)) {
+    if (
+      decodedToken.email_verified !== true ||
+      !ADMIN_UIDS.includes(decodedToken.uid)
+    ) {
       return res.status(403).json({
         error: "Admin access required",
       });
@@ -123,11 +126,317 @@ app.post("/api/upload-signature", verifyAdmin, (req, res) => {
   });
 });
 
+// Read-only catalogue snapshot
+async function catalogueSnapshot() {
+  const db = getFirestore();
 
-// Read-only maintenance endpoints. Never delete assets based on a snapshot.
-async function catalogueSnapshot(){const db=getFirestore();const [products,settings]=await Promise.all([db.collection("products").get(),db.collection("settings").get()]);return {products:products.docs.map(d=>({id:d.id,data:d.data()})),settings:settings.docs.map(d=>({id:d.id,data:d.data()}))};}
-app.get("/api/catalogue-backup",verifyAdmin,async(req,res)=>{res.set("Cache-Control","no-store");try{res.json({version:1,exportedAt:new Date().toISOString(),...await catalogueSnapshot()});}catch(e){res.status(500).json({error:"Backup failed"});}});
-app.get("/api/cleanup-report",verifyAdmin,async(req,res)=>{res.set("Cache-Control","no-store");try{const snapshot=await catalogueSnapshot();const strings=JSON.stringify(snapshot);let cursor;const candidates=[];let scanned=0;do{const page=await cloudinary.api.resources({type:"upload",resource_type:"image",prefix:"lixor-products/",max_results:100,...(cursor?{next_cursor:cursor}:{})});for(const asset of page.resources){scanned++;if(!strings.includes(asset.public_id)&&!strings.includes(encodeURIComponent(asset.public_id))&&!strings.includes(asset.secure_url)&&Date.parse(asset.created_at)<Date.now()-30*86400000)candidates.push({public_id:asset.public_id,url:asset.secure_url,created_at:asset.created_at});}cursor=page.next_cursor;}while(cursor&&scanned<10000);res.json({scanned,complete:!cursor,candidates,warning:"Review only. Local drafts, external references and concurrent changes are not covered. No deletion performed."});}catch(e){res.status(500).json({error:"Report failed"});}});
+  const [products, settings] = await Promise.all([
+    db.collection("products").get(),
+    db.collection("settings").get(),
+  ]);
+
+  return {
+    products: products.docs.map((d) => ({
+      id: d.id,
+      data: d.data(),
+    })),
+    settings: settings.docs.map((d) => ({
+      id: d.id,
+      data: d.data(),
+    })),
+  };
+}
+
+// Catalogue backup
+app.get("/api/catalogue-backup", verifyAdmin, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+
+  try {
+    res.json({
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      ...(await catalogueSnapshot()),
+    });
+  } catch (error) {
+    res.status(500).json({
+      error: "Backup failed",
+    });
+  }
+});
+
+// Read-only Cloudinary cleanup report
+// Never delete assets based on a snapshot.
+app.get("/api/cleanup-report", verifyAdmin, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+
+  try {
+    const snapshot = await catalogueSnapshot();
+    const strings = JSON.stringify(snapshot);
+
+    let cursor;
+    const candidates = [];
+    let scanned = 0;
+
+    do {
+      const page = await cloudinary.api.resources({
+        type: "upload",
+        resource_type: "image",
+        prefix: "lixor-products/",
+        max_results: 100,
+        ...(cursor ? { next_cursor: cursor } : {}),
+      });
+
+      for (const asset of page.resources) {
+        scanned++;
+
+        if (
+          !strings.includes(asset.public_id) &&
+          !strings.includes(encodeURIComponent(asset.public_id)) &&
+          !strings.includes(asset.secure_url) &&
+          Date.parse(asset.created_at) < Date.now() - 30 * 86400000
+        ) {
+          candidates.push({
+            public_id: asset.public_id,
+            url: asset.secure_url,
+            created_at: asset.created_at,
+          });
+        }
+      }
+
+      cursor = page.next_cursor;
+
+    } while (cursor && scanned < 10000);
+
+    res.json({
+      scanned,
+      complete: !cursor,
+      candidates,
+      warning:
+        "Review only. Local drafts, external references and concurrent changes are not covered. No deletion performed.",
+    });
+
+  } catch (error) {
+    res.status(500).json({
+      error: "Report failed",
+    });
+  }
+});
+
+// Customer directory
+// Return only explicitly allowed account fields.
+async function customerList() {
+  const users = [];
+  let token;
+
+  do {
+    const page = await getAuth().listUsers(1000, token);
+
+    users.push(...page.users);
+    token = page.pageToken;
+
+  } while (token);
+
+  let presence = null;
+
+  if (process.env.PRESENCE_DATABASE_URL) {
+    try {
+      const { getDatabaseWithUrl } = require("firebase-admin/database");
+
+      presence =
+        (
+          await getDatabaseWithUrl(
+            process.env.PRESENCE_DATABASE_URL
+          )
+            .ref("presence")
+            .once("value")
+        ).val() || {};
+
+    } catch (error) {
+      console.warn("Presence read failed", error.code);
+    }
+  }
+
+  return users
+    .filter((user) => !ADMIN_UIDS.includes(user.uid))
+    .map((user) => {
+      const entry = presence?.[user.uid];
+      const now = Date.now();
+
+      const beats = Object.values(
+        entry?.sessions || {}
+      ).filter(Number.isFinite);
+
+      const latest = Math.max(
+        0,
+        ...beats,
+        Number(entry?.lastActive) || 0
+      );
+
+      // A session is considered active for three minutes
+      // after its most recent heartbeat.
+      const online = beats.some(
+        (timestamp) =>
+          timestamp <= now &&
+          now - timestamp < 180000
+      );
+
+      const method =
+        [
+          ...new Set(
+            user.providerData.map((provider) =>
+              provider.providerId === "google.com"
+                ? "Google"
+                : provider.providerId === "password"
+                ? "Email"
+                : provider.providerId
+            )
+          ),
+        ].join(", ") || "Other";
+
+      return {
+        uid: user.uid,
+        name: user.displayName || "",
+        email: user.email || "",
+        photo: user.photoURL || "",
+        created: user.metadata.creationTime || "",
+        lastSignIn: user.metadata.lastSignInTime || "",
+        method,
+        verified: user.emailVerified,
+        status:
+          !presence || !entry
+            ? "Unknown"
+            : online
+            ? "Online"
+            : "Offline",
+        lastActive: latest
+          ? new Date(latest).toISOString()
+          : "",
+      };
+    });
+}
+
+// Admin-only customer directory
+app.get("/api/customers", verifyAdmin, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+
+  try {
+    res.json({
+      customers: await customerList(),
+    });
+  } catch (error) {
+    res.status(500).json({
+      error: "Customer directory unavailable",
+    });
+  }
+});
+
+// Admin-only customer export
+app.get("/api/customers/export", verifyAdmin, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+
+  try {
+    const format = req.query.format;
+
+    if (!["csv", "xlsx"].includes(format)) {
+      return res.status(400).json({
+        error: "Invalid format",
+      });
+    }
+
+    const keys = [
+      "name",
+      "email",
+      "created",
+      "lastSignIn",
+      "method",
+      "verified",
+      "status",
+      "lastActive",
+    ];
+
+    const headers = [
+      "Name",
+      "Email",
+      "Registered",
+      "Last sign-in",
+      "Sign-in method",
+      "Verified",
+      "Status",
+      "Last active",
+    ];
+
+    const rows = (await customerList()).map((user) =>
+      keys.map((key) => String(user[key] ?? ""))
+    );
+
+    // CSV export with spreadsheet formula injection protection
+    if (format === "csv") {
+      const cell = (value) => {
+        const safeValue =
+          /^[\s]*[=+@-]|^[\t\r\n]/.test(value)
+            ? "'" + value
+            : value;
+
+        return '"' + safeValue.replace(/"/g, '""') + '"';
+      };
+
+      const csv =
+        "\uFEFF" +
+        [headers, ...rows]
+          .map((row) => row.map(cell).join(","))
+          .join("\r\n");
+
+      res.attachment("LIXOR-Customers.csv");
+
+      return res.type("text/csv").send(csv);
+    }
+
+    // Excel export using write-excel-file
+    const { default: writeXlsxFile } = await import(
+      "write-excel-file/node"
+    );
+
+    const data = [
+      headers.map((value) => ({
+        value,
+        type: String,
+        fontWeight: "bold",
+      })),
+
+      ...rows.map((row) =>
+        row.map((value) => ({
+          value: String(value ?? ""),
+          type: String,
+        }))
+      ),
+    ];
+
+    const file = await writeXlsxFile(data, {
+      columns: headers.map(() => ({
+        width: 26,
+      })),
+      sheet: "Customers",
+    }).toBuffer();
+
+    res.attachment("LIXOR-Customers.xlsx");
+
+    res.type(
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    );
+
+    return res.send(Buffer.from(file));
+
+  } catch (error) {
+    console.error(
+      "Customer export failed:",
+      error.code || error.name
+    );
+
+    return res.status(500).json({
+      error: "Export failed",
+    });
+  }
+});
 
 // Start server
 app.listen(PORT, () => {

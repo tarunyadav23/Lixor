@@ -132,6 +132,8 @@ export const resendVerificationEmail = async () => {
 // ================= LOGOUT =================
 
 export const logoutUser = async () => {
+  const { stopPresenceBeforeLogout } = await import("./Presence");
+  await stopPresenceBeforeLogout();
   await signOut(auth);
 };
 

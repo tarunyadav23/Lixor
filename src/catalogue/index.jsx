@@ -1,3 +1,4 @@
+import WhatsApp from "../WhatsApp";
 import { setMetadata } from "../PageMetadata";
 import Toast from "../Toast";
 import Icon from "../Icon";
@@ -166,14 +167,14 @@ export default function Catalogue({ products, loading, error, currentUser, check
   return <div className="lx-shop">
     <header><div className="lx-wrap lx-head">
       <Link className="lx-logo" to="/" onClick={()=>{filter(false);setSearch("");setSizes([]);window.scrollTo(0,0);}}><span className="lx-wordmark lx-brand-mark">LIXOR</span></Link>
-      <nav aria-label="Account">
+      <div className="lx-header-tools"><nav aria-label="Account"><WhatsApp/>
         {<button disabled={!ready} aria-pressed={onlySaved} title={onlySaved ? "Show all designs" : "Show favourites"} onClick={()=>{filter(v=>!v);window.scrollTo(0,0);}}>
           <span className="lx-nav-title">{onlySaved ? "All designs" : "Favourites"}</span><Icon name="heart" filled={onlySaved}/>
         </button>}
         {!checking && <Link to={uid ? "/account" : "/login"} title={uid ? "My account" : "Sign in"}>
           <span className="lx-nav-title">{uid ? "My account" : "Sign in"}</span><Icon name="user"/>
         </Link>}
-      </nav>
+      </nav></div>
     </div></header>
     <main className="lx-wrap">
       {!onlySaved && products.length > 0 && (
@@ -277,7 +278,7 @@ function ProductDetails({productId,currentUser,checking}) {
           <h2>Available sizes</h2>
           {normalizeSizes(product.sizes).length ? <div className="lx-size-list">{normalizeSizes(product.sizes).map(size=><span key={size}>{size}</span>)}</div> : <p>Contact LIXOR for size availability.</p>}
           <h2>Product description</h2><p className="lx-detail-description">{product.description?.trim()||"Description coming soon."}</p>
-          <p className="lx-detail-note">Product enquiries and orders are handled directly by LIXOR outside this website.</p>
+          <WhatsApp product={product}/><p className="lx-detail-note">Product enquiries and orders are handled directly by LIXOR outside this website.</p>
         </section>
         <dialog ref={dialog} onClose={()=>setOpened(false)} onKeyDown={e=>{if(e.key==="ArrowLeft")dialog.current.querySelector(".lx-prev")?.click();if(e.key==="ArrowRight")dialog.current.querySelector(".lx-next")?.click();}} aria-label="Product photo" onClick={e=>{if(e.target===e.currentTarget)dialog.current.close();}}><button className="lx-close" title="Close photo" aria-label="Close photo" onClick={()=>dialog.current.close()}><Icon name="close"/></button>{opened&&<Viewer list={photos.map((image,i)=>({...product,image,id:i}))} start={photo}/>}</dialog>
       </div>}

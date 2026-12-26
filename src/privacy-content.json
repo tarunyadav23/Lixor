@@ -1,0 +1,58 @@
+{
+  "intro": "LIXOR is a footwear catalogue website owned and operated by Maa Vaishnavi Enterprises, a sole proprietorship based in India. This policy explains how we handle personal information.",
+  "sections": [
+    [
+      "1. Information we collect",
+      [
+        "When you register with an email address, we process your name, email address, account identifier and authentication information through Firebase Authentication. We also process account creation and email verification information, saved product identifiers and the dates favourites were saved. Service providers may process IP addresses, browser or device information and service logs to operate and secure the website.",
+        "For signed-in customers, we also process sign-in method, last sign-in time, website connection status and last active time. Connection status is an estimate based on recent session activity."
+      ]
+    ],
+    [
+      "2. Google Sign-In and Google user data",
+      [
+        "Google Sign-In is optional. When you choose it, Google and Firebase Authentication provide basic account information such as your name, email address, profile photograph (if available), account identifier and authentication credentials needed to establish your session. We use this information to sign you in, display your account profile and associate saved favourites with your account. The website does not request access to your Gmail messages, Drive files, contacts or calendar. We do not receive your Google password."
+      ]
+    ],
+    [
+      "3. How we use and share information",
+      [
+        "We use personal information for account management, authentication, password recovery, email verification, favourites, customer enquiries, security and legal obligations. We do not use customer information for promotional emails, SMS, WhatsApp messages or advertising. Essential account-related emails may still be sent. The website does not process online orders or payments.",
+        "Google and Firebase provide authentication and database services. Hosting and image delivery providers support website operation and may process technical request information. Google user data is used for account functionality, not sold or shared for advertising. Information may be disclosed to service providers as necessary to provide these functions or where required by law.",
+        "Authorized business administrators can view customer account information and activity status in a restricted customer directory and export customer records in CSV or Excel format for account administration. We do not use these records for promotional communications.",
+        "If you choose to contact us through WhatsApp, you leave our website and use WhatsApp under its own privacy policy. A product enquiry may include the product name and link. Information you send through WhatsApp is used to respond to your enquiry or arrange an order outside the website."
+      ]
+    ],
+    [
+      "4. Cookies and local storage",
+      [
+        "Authentication services may use browser storage and cookies to maintain sessions. Guest favourites are stored locally and may be merged into your account when you sign in. You can clear browser storage to remove local preferences and guest favourites; this may also sign you out."
+      ]
+    ],
+    [
+      "5. Security and retention",
+      [
+        "We use authentication and restricted database access to help protect personal information. No online service can guarantee absolute security. Account information and saved favourites are retained while needed to provide account functionality, and information may be retained as necessary for security, legal obligations or service-provider retention arrangements.",
+        "Customer activity records and administrative exports are personal information and should be retained only as necessary for the purposes described above. Contact us to request deletion of associated activity records and other personal information, subject to applicable retention requirements."
+      ]
+    ],
+    [
+      "6. Your privacy rights and deletion",
+      [
+        "Subject to applicable law, you may request access to information about your personal data, correction, deletion, withdrawal of consent or resolution of grievances. Contact the business using the details below to request account and associated favourites deletion. You may also revoke Google access through your Google Account settings; revoking access alone does not delete information already held by LIXOR. Local guest favourites can be removed by clearing browser storage. Processing children’s personal information is subject to applicable legal requirements, including parental or guardian consent where required."
+      ]
+    ],
+    [
+      "7. Changes to this policy",
+      [
+        "We may update this policy to reflect changes to website functionality, data practices or legal requirements. The revised policy and effective date will be published here."
+      ]
+    ],
+    [
+      "8. Contact us",
+      [
+        "For privacy enquiries, requests or grievances, contact Maa Vaishnavi Enterprises using the details below."
+      ]
+    ]
+  ]
+}

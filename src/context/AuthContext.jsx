@@ -1,3 +1,4 @@
+import Presence from "../Presence";
 import React, {
   createContext,
   useContext,
@@ -71,6 +72,7 @@ export const AuthProvider = ({ children }) => {
 
   return (
     <AuthContext.Provider value={value}>
+      <Presence user={currentUser} />
       {children}
     </AuthContext.Provider>
   );
