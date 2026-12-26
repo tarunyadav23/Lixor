@@ -155,10 +155,10 @@
 .lx-search input {font-size:16px}
 .lx-tiles article {min-width:0;padding:8px;background:#fffcf8;border:1px solid #ded8cf;border-radius:10px;box-shadow:0 5px 16px #30271e12;transition:transform .22s ease,box-shadow .22s ease}
 .lx-shop .lx-open {overflow:hidden;transition:none}
-.lx-open img {object-fit:cover;transition:transform .28s ease}
+.lx-open img {object-fit:contain;object-position:center;transition:transform .28s ease}
 .lx-label {padding:8px 4px 2px}
 .lx-label h2 {font-size:clamp(14px,1.25vw,17px);font-weight:650}
-@media(hover:hover){.lx-shop .lx-open:hover{transform:none}.lx-tiles article:hover{transform:translateY(-4px);box-shadow:0 12px 26px #30271e25}.lx-open:hover img{transform:scale(1.035)}}
+@media(hover:hover){.lx-shop .lx-open:hover{transform:none}.lx-tiles article:hover{transform:translateY(-4px);box-shadow:0 12px 26px #30271e25}.lx-open:hover img{transform:none}}
 .lx-shop dialog {background:transparent;margin:0;inset:0}
 .lx-shop dialog::backdrop {background:rgba(20,18,17,.43);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 .lx-shop dialog[open] {animation:lx-modal-in .22s ease-out}

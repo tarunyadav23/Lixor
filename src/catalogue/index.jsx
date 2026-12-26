@@ -1,3 +1,4 @@
+import useImageNavigation, { arrowStep } from "./useImageNavigation";
 import WhatsApp from "../WhatsApp";
 import { setMetadata } from "../PageMetadata";
 import Toast from "../Toast";
@@ -27,7 +28,7 @@ async function shareProduct(id,notify){
 function ShareButton({product,notify}){return <button type="button" className="lx-card-share" aria-label={"Share "+product.name} title="Share product" onClick={()=>shareProduct(product.id,notify)}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10 6-3M9 14l6 3"/></svg></button>;}
 
 const browse=new Map();
-function Badge({product}){return ["New Arrival","Best Seller","Coming Soon"].includes(product.badge)?<span className="lx-product-badge">{product.badge}</span>:null;}
+function Badge({product}){return ["New Arrival","Best Seller","Coming Soon","Out of Stock"].includes(product.badge)?<span className={"lx-product-badge"+(product.badge==="Out of Stock"?" lx-out-of-stock":"")}>{product.badge}</span>:null;}
 function SharePhoto({product,remember,loading, hint=false,notify}) {
   const [revealed,setRevealed]=useState(false);
   const root=useRef(null), timer=useRef(null), touch=useRef(false), wasRevealed=useRef(false);
@@ -89,12 +90,20 @@ function Viewer({ list, start }) {
   const [direction, setDirection] = useState("");
   const touch = useRef(null);
   const item = list[index];
+  const stage = useRef(null);
+  useEffect(()=>{
+    const modal=stage.current?.closest("dialog");
+    if(!modal)return;
+    const handle=e=>{const step=arrowStep(e);if(!step||!modal.open||list.length<2)return;e.preventDefault();e.stopPropagation();move(step);};
+    modal.addEventListener("keydown",handle);
+    return ()=>modal.removeEventListener("keydown",handle);
+  },[list.length]);
   function move(step) {
     setDirection(step > 0 ? "right" : "left");
     select(i => Math.max(0, Math.min(list.length - 1, i + step)));
   }
   return <>
-    <div className="lx-stage"
+    <div ref={stage} className="lx-stage"
       onTouchStart={e => {touch.current = e.touches.length === 1 ? e.touches[0] : null;}}
       onTouchCancel={() => {touch.current = null;}}
       onTouchEnd={e => {
@@ -106,8 +115,6 @@ function Viewer({ list, start }) {
       }}>
       <img key={item.id} className={direction} src={item.image} alt={item.name}/>
     </div>
-    <button className="lx-prev" title="Previous photo" aria-label="Previous photo" disabled={!index} onClick={()=>move(-1)}><Icon name="prev"/></button>
-    <button className="lx-next" title="Next photo" aria-label="Next photo" disabled={index===list.length-1} onClick={()=>move(1)}><Icon name="next"/></button>
     <p aria-live="polite">{item.name} · {index+1} / {list.length}</p>
   </>;
 }
@@ -199,10 +206,7 @@ export default function Catalogue({ products, loading, error, currentUser, check
     </main>
     <dialog ref={dialog} aria-label="Product preview" onClose={()=>view(null)}
       onClick={e=>{if(e.target===e.currentTarget) dialog.current.close();}}
-      onKeyDown={e=>{
-        if(e.key==="ArrowLeft")dialog.current.querySelector(".lx-prev")?.click();
-        if(e.key==="ArrowRight")dialog.current.querySelector(".lx-next")?.click();
-      }}>
+      >
       <button className="lx-close" title="Close" aria-label="Close" onClick={()=>dialog.current.close()}><Icon name="close"/></button>
       {viewer && <Viewer {...viewer}/>}
     </dialog>
@@ -221,7 +225,9 @@ function ProductDetails({productId,currentUser,checking}) {
   const [opened,setOpened]=useState(false);
   const swipe=useRef(null);
   const swiped=useRef(false);
+  const imageRegion=useRef(null);
   const photos=product?[product.image,...(Array.isArray(product.extraPhotos)?product.extraPhotos:[])].filter(Boolean):[];
+  useImageNavigation(imageRegion, !opened && photos.length>1, step=>setPhoto(i=>Math.max(0,Math.min(photos.length-1,i+step))));
   // Base desktop column proportions on the primary image, not the selected slide.
   const primaryPhoto=photos[0];
   const [galleryShare,setGalleryShare]=useState(0.4);
@@ -271,7 +277,7 @@ function ProductDetails({productId,currentUser,checking}) {
     <header><div className="lx-wrap lx-detail-header"><Link to="/" state={{restoreBrowse:true}} aria-label="Back to collection"><Icon name="back"/></Link><Link to="/" className="lx-brand-mark">LIXOR</Link><Link to={uid?"/account":"/login"} aria-label={uid?"My account":"Sign in"} title={uid?"My account":"Sign in"}><span className="lx-detail-account-text">{uid?"My account":"Sign in"}</span><span className="lx-detail-account-icon"><Icon name="user"/></span></Link></div></header>
     <main className="lx-wrap">
       {loading?<p role="status">Loading product…</p>:error?<p role="alert">{error}</p>:product&&<div className="lx-detail-grid" style={{"--lx-gallery-share":`${galleryShare}fr`,"--lx-description-share":`${1-galleryShare}fr`}}>
-        <div className="lx-gallery"><div className="lx-gallery-slot"><div className="lx-photo-frame"><button className="lx-detail-image" onTouchStart={e=>{swiped.current=false;swipe.current={x:e.touches[0].clientX,y:e.touches[0].clientY};}} onTouchEnd={e=>{const a=swipe.current;swipe.current=null;if(!a)return;const dx=e.changedTouches[0].clientX-a.x,dy=e.changedTouches[0].clientY-a.y;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)){swiped.current=true;setPhoto(i=>Math.max(0,Math.min(photos.length-1,i+(dx<0?1:-1))));swipe.current=null;}}} onClick={()=>{if(swiped.current){swiped.current=false;return;}setOpened(true);dialog.current.showModal();}} aria-label="Open full size product photo"><img src={photos[photo]} alt={product.name}/><span className="lx-expand" aria-hidden="true"><Icon name="expand"/></span></button><div className="lx-mobile-photo-actions">{detailActions}</div></div></div>{photos.length>1&&<div className="lx-gallery-controls">{photos.map((url,i)=><button key={i} aria-label={`View photo ${i+1}`} aria-pressed={photo===i} onClick={()=>setPhoto(i)}><span aria-hidden="true"/></button>)}</div>}</div>
+        <div className="lx-gallery"><div className="lx-gallery-slot"><div className="lx-photo-frame"><button ref={imageRegion} className="lx-detail-image" onTouchStart={e=>{swiped.current=false;swipe.current=e.touches.length===1?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null;}} onTouchCancel={()=>{swipe.current=null;}} onTouchEnd={e=>{const a=swipe.current;swipe.current=null;if(!a)return;const dx=e.changedTouches[0].clientX-a.x,dy=e.changedTouches[0].clientY-a.y;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)){swiped.current=true;setPhoto(i=>Math.max(0,Math.min(photos.length-1,i+(dx<0?1:-1))));swipe.current=null;}}} onClick={()=>{if(swiped.current){swiped.current=false;return;}setOpened(true);dialog.current.showModal();}} aria-label="Open full size product photo"><img src={photos[photo]} alt={product.name}/><span className="lx-expand" aria-hidden="true"><Icon name="expand"/></span></button><div className="lx-mobile-photo-actions">{detailActions}</div></div></div>{photos.length>1&&<div className="lx-gallery-controls">{photos.map((url,i)=><button key={i} aria-label={`View photo ${i+1}`} aria-pressed={photo===i} onClick={()=>setPhoto(i)}><span aria-hidden="true"/></button>)}</div>}</div>
         <section className="lx-detail-copy"><div className="lx-detail-title-row"><h1>{product.name}</h1><div className="lx-detail-title-tools"><Badge product={product}/>
           {detailActions}</div></div>
           <Toast message={notice} kind={notice==="Product link copied."?"success":"error"} onDismiss={()=>setNotice("")}/>
@@ -280,7 +286,7 @@ function ProductDetails({productId,currentUser,checking}) {
           <h2>Product description</h2><p className="lx-detail-description">{product.description?.trim()||"Description coming soon."}</p>
           <WhatsApp product={product}/><p className="lx-detail-note">Product enquiries and orders are handled directly by LIXOR outside this website.</p>
         </section>
-        <dialog ref={dialog} onClose={()=>setOpened(false)} onKeyDown={e=>{if(e.key==="ArrowLeft")dialog.current.querySelector(".lx-prev")?.click();if(e.key==="ArrowRight")dialog.current.querySelector(".lx-next")?.click();}} aria-label="Product photo" onClick={e=>{if(e.target===e.currentTarget)dialog.current.close();}}><button className="lx-close" title="Close photo" aria-label="Close photo" onClick={()=>dialog.current.close()}><Icon name="close"/></button>{opened&&<Viewer list={photos.map((image,i)=>({...product,image,id:i}))} start={photo}/>}</dialog>
+        <dialog ref={dialog} onClose={()=>setOpened(false)} aria-label="Product photo" onClick={e=>{if(e.target===e.currentTarget)dialog.current.close();}}><button className="lx-close" title="Close photo" aria-label="Close photo" onClick={()=>dialog.current.close()}><Icon name="close"/></button>{opened&&<Viewer list={photos.map((image,i)=>({...product,image,id:i}))} start={photo}/>}</dialog>
       </div>}
       {product&&related.length>0&&<section className="lx-related"><h2>Explore more designs</h2><div className="lx-tiles">{related.map(p=><article key={p.id}><SharePhoto product={p} notify={setNotice}/><div className="lx-label"><h2>{p.name}</h2></div></article>)}</div></section>}
     </main>

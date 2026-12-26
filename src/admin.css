@@ -56,7 +56,7 @@
 .da h1,.da small {font-family:"Segoe UI",system-ui,sans-serif}
 .da article,.da .metrics div,.da-drop {background:#fffcf8;border-color:#ded6cb;box-shadow:0 5px 16px #30271e12}
 .da article.da-selected {border-color:#c91430;box-shadow:0 0 0 1px #c91430}
-.da .da-image-select img {object-fit:cover}
+.da .da-image-select img {object-fit:contain}
 .da .queueCard > img {object-fit:contain}
 .da .queueCard {grid-column:span 1}
 .da .queueCard:has(.da-crop) {grid-column:span 2}
