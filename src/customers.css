@@ -25,3 +25,8 @@
  .lx-shop .lx-head nav a.lx-whatsapp-header{width:44px;min-width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;gap:0}
  .lx-shop .lx-head nav a.lx-whatsapp-header .lx-whatsapp-label{display:none}
 }
+
+/* Unavailable products: native disabled control, sized like the order link. */
+.lx-shop .lx-detail-copy button.lx-whatsapp-unavailable:disabled{display:inline-grid;grid-template-columns:1fr;align-items:center;justify-items:center;border-radius:999px;padding:10px 14px;font-weight:700;white-space:nowrap;box-sizing:border-box;min-height:44px;width:max-content;max-width:100%;flex:none;font-size:14px;line-height:1.3;background:#D1D5DB;color:#4B5563;border:1px solid #D1D5DB;margin:16px 0;align-self:flex-start;position:static;visibility:visible;opacity:1;cursor:not-allowed}
+.lx-whatsapp-unavailable .lx-whatsapp-order-sizer{grid-area:1/1;visibility:hidden;padding-left:30px}
+.lx-whatsapp-unavailable .lx-whatsapp-unavailable-label{grid-area:1/1}

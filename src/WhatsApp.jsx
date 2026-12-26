@@ -2,6 +2,7 @@ import React from 'react';
 import config from './customer-config.json';
 import './customers.css';
 export default function WhatsApp({product}){
+ if(product?.badge==='Out of Stock')return <button type="button" className="lx-whatsapp lx-whatsapp-order lx-whatsapp-unavailable" disabled><span className="lx-whatsapp-order-sizer" aria-hidden="true">Order on WhatsApp</span><span className="lx-whatsapp-unavailable-label">Out of Stock</span></button>;
  const number=String(config.whatsappNumber || '').replace(/\D/g,'');
  if(!/^91[6-9]\d{9}$/.test(number))return null;
  const message=product?`Hello LIXOR, I am interested in ordering ${product.name}. Please share the price and availability.\nProduct link: https://lixorhawai.com/product/${encodeURIComponent(product.id)}`:'Hello LIXOR, I am interested in your footwear collection.';

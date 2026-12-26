@@ -13,7 +13,7 @@ import { ProductToolbar, matchesSizes } from "./SizeFilter";
 import { SIZE_OPTIONS, normalizeSizes } from "./productSizes";
 import { BannerPicker } from "./catalogue/Banner";
 import React, { useState, useEffect, useRef } from "react";
-import { BrowserRouter as Router, Routes, Route, Link, useLocation } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, Link, useLocation, useSearchParams } from "react-router-dom";
 import { AccountPage, RequireAdmin } from "./account";
 import Catalogue, { ProductPage } from "./catalogue";
 import { useAuth } from "./context/AuthContext";
@@ -169,7 +169,14 @@ function Admin(){
   const [sizes,setSizes]=useState([]);
   const {products,setProducts,loading,error}=useProducts(true);
   const {currentUser}=useAuth();
-  const [tab,show]=useState("Products");
+  const [tabParams,setTabParams]=useSearchParams();
+  const tabNames=new Map([["products","Products"],["banner","Banner"],["customers","Customers"],["maintenance","Maintenance Tools"],["upload","Upload"]]);
+  const tab=tabNames.get(tabParams.get("tab"))||"Products";
+  function show(t,replace=false){
+    const key=[...tabNames].find(([,name])=>name===t)?.[0];
+    if(!key||tabParams.get("tab")===key)return;
+    setTabParams(previous=>{const next=new URLSearchParams(previous);next.set("tab",key);return next;},{replace});
+  }
   const [search,find]=useState("");
   const [sort,order]=useState("Newest");
   const draftKey="lx-drafts:"+currentUser.uid;
@@ -241,7 +248,7 @@ function Admin(){
         setProducts(old=>[{...product,id:ref.id},...old.filter(p=>p.id!==ref.id)]);
         queue(old=>old.filter(x=>x.id!==item.id));count++;
       }
-      setMessageKind("success");tell("Published "+count+" of "+items.length+".");show("Products");
+      setMessageKind("success");tell("Published "+count+" of "+items.length+".");show("Products",true);
     }catch(e){setMessageKind("error");tell("Published "+count+" of "+items.length+". "+(e.message||"Upload failed")+". Retry the remaining photos.");}
     finally{publishing.current=false;lock(false);}
   }
